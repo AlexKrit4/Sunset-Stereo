@@ -24,7 +24,7 @@
         backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        resolution: Math.max(2, Math.min(window.devicePixelRatio || 1, 3)),
         resizeTo: host,
       });
       if (disposed) {
@@ -77,7 +77,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    min-height: 180px;
+    min-height: 0;
     background: transparent;
     overflow: hidden;
   }
