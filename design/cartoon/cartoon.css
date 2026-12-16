@@ -217,6 +217,7 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .beach-art{position:absolute;left:50%;top:50%;width:max(100%,calc(100dvh * var(--art-ratio)));aspect-ratio:var(--art-ratio);transform:translate(-50%,-50%)}
 .beach-plate,.beach-layer{position:absolute;display:block;max-width:none}
 .beach-plate{inset:0;width:100%;height:100%}
+.beach-layer[class*="palm-"]{z-index:1}
 .palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
 .palm-west-tip{animation:beach-sway 9.5s ease-in-out -1s infinite;--sway:3.5deg}
