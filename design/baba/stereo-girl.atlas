@@ -1,0 +1,12 @@
+stereo-girl.png
+size: 441, 1231
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+stereo-girl
+  rotate: false
+  xy: 0, 0
+  size: 441, 1231
+  orig: 441, 1231
+  offset: 0, 0
+  index: -1

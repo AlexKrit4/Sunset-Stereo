@@ -1,6 +1,6 @@
 const app = document.getElementById('app');
 
-const ASPECT = 414.23 / 1134.69; // setup-pose bounds from the skeleton
+const ASPECT = 414.23 / 1134.69; // preserve the original character's layout footprint
 const GAP = 14;
 const EDGE = 8;
 const MIN_W = 85;
@@ -115,8 +115,8 @@ function mount() {
   place();
   try {
     player = new spine.SpinePlayer(host, {
-      jsonUrl: new URL('./baba.json?v=3', import.meta.url).href,
-      atlasUrl: './design/baba/baba.atlas',
+      jsonUrl: new URL('./stereo-girl.json', import.meta.url).href,
+      atlasUrl: new URL('./stereo-girl.atlas', import.meta.url).href,
       animation: IDLE,
       showControls: false,
       alpha: true,

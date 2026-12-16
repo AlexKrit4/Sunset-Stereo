@@ -198,24 +198,25 @@ with sync_playwright() as pw:
                            arg=len(BEACH_ANIMATIONS) + 3, timeout=30000)
     assert page.locator('.beach-layer[class*="-joint"]').count() == 2
     check_beach_assets(page)
-    print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
+    clips = page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)")
+    assert set(clips) == {"animation", "win-nod", "win-cheer"}, clips
+    print("Spine clips:", clips, flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
       const hair = skeleton.findBone('hair');
       const head = skeleton.findBone('head');
-      const anchored = ['hair', 'bone30', 'bone31', 'bone38', 'bone39']
-        .map(name => skeleton.findBone(name).data.index);
-      const meshBones = skeleton.findSlot('Hair').getAttachment().bones;
+      const tips = skeleton.findBone('hair-tips');
+      const meshBones = skeleton.findSlot('character').getAttachment().bones;
+      const weightedBones = new Set();
       for (let i = 0; i < meshBones.length;) {
         const count = meshBones[i++];
         for (let end = i + count; i < end; i++) {
-          let bone = skeleton.bones[meshBones[i]];
-          while (bone && bone !== hair) bone = bone.parent;
-          if (bone !== hair) return false;
+          weightedBones.add(skeleton.bones[meshBones[i]].data.name);
         }
       }
-      return hair.parent.parent === head &&
-        skeleton.data.animations.every(clip => !clip.timelines.some(track => anchored.includes(track.boneIndex)));
+      return hair.parent === head && tips.parent === hair &&
+        ['head', 'hair-tips', 'forearm-near', 'forearm-far'].every(name => weightedBones.has(name)) &&
+        skeleton.data.animations.every(clip => !clip.timelines.some(track => track.boneIndex === hair.data.index));
     }""")
     print("Spine hair mesh follows the head; hair roots have no independent animation tracks.", flush=True)
     clips = {
@@ -278,8 +279,30 @@ with sync_playwright() as pw:
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
     scenery_only.evaluate("(style) => style.remove()")
     print("Palms, bushes, clouds and water glint animate independently; reduced motion shows the matching still.", flush=True)
+    page.locator("#baba.show").wait_for()
+    page.wait_for_function("getComputedStyle(document.querySelector('#baba')).opacity === '1'")
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
+
+    for clip, times in (
+        ("animation", (0, 1.6, 3.5)), ("win-nod", (.19, .45)), ("win-cheer", (.55, 1.55))
+    ):
+        for index, time in enumerate(times):
+            page.evaluate("""([clip, time]) => {
+              const { animationState, skeleton } = window.__baba.player;
+              const entry = animationState.setAnimation(0, clip, false);
+              entry.timeScale = 0;
+              entry.mixDuration = 0;
+              entry.trackTime = time;
+              skeleton.setToSetupPose();
+            }""", [clip, time])
+            page.locator("#baba").screenshot(path=screens / f"character-{clip}-{index}.png")
+    page.evaluate("() => { window.__baba.player.animationState.setAnimation(0, 'animation', true); }")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("getComputedStyle(document.querySelector('#baba')).visibility === 'hidden'")
+    page.screenshot(path=screens / "character-portrait-layout.png")
+    page.set_viewport_size({"width": 1600, "height": 900})
+    page.locator("#baba").wait_for(state="visible")
 
     page.locator("#spinBtn").click(timeout=30000)
     big = page.locator("[data-bigwin='1']")
