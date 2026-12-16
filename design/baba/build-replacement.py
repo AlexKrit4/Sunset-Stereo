@@ -31,11 +31,59 @@ alpha[core] = 1
 alpha[cv2.dilate(subject, np.ones((5, 5), np.uint8)) == 0] = 0
 rgb[~core] = edge_color[~core]
 rgba = Image.fromarray(np.dstack((rgb * alpha[..., None], alpha * 255)).round().astype(np.uint8))
-left, top, right, bottom = rgba.getbbox()
-width, height = right - left + 4, bottom - top + 4
-left, top = left - 2, top - 2
-rgba = rgba.crop((left, top, left + width, top + height))
-rgba.save(directory / "stereo-girl.png", optimize=True)
+
+
+def outline(knots, y):
+    ys, xs = np.array(knots).T
+    slopes = np.gradient(xs, ys)
+    idx = np.clip(np.searchsorted(ys, y) - 1, 0, len(ys) - 2)
+    step = ys[idx + 1] - ys[idx]
+    t = np.clip((y - ys[idx]) / step, 0, 1)
+    return ((2*t**3 - 3*t**2 + 1) * xs[idx] + (-2*t**3 + 3*t**2) * xs[idx + 1]
+            + (t**3 - 2*t**2 + t) * step * slopes[idx] + (t**3 - t**2) * step * slopes[idx + 1])
+
+
+xx = np.arange(image.width)[None, :] / scale
+yy = np.arange(image.height)[:, None] / scale
+source = np.asarray(rgba)
+body = source.copy()
+
+
+def cut_arm(direction, start, end, hip, arm, join, skin):
+    body_edge = direction * (xx - outline(hip, yy))
+    arm_edge = -direction * (xx - outline(arm, yy))
+    band = (yy >= start) & (yy < end)
+    keep = np.clip(body_edge * scale + .5, 0, 1)
+    body[:] = np.where(band[..., None], (body * keep[..., None]).round(), body)
+    joined = np.clip((yy - join[0]) / 9, 0, 1) * np.clip((join[1] - yy) / 9, 0, 1)
+    paint = np.clip((14 - body_edge) / 5, 0, 1) * joined
+    fill = np.clip((body_edge - 5) * scale + .5, 0, 1)
+    color = 16 + fill[..., None] * (np.array(skin) - 16)
+    body[..., :3] = (body[..., :3] * (1 - paint[..., None]) +
+                    color * (paint * keep)[..., None]).round()
+    body[..., 3] = (body[..., 3] * (1 - paint) + 255 * paint * keep).round()
+    cutoff = np.clip(arm_edge * scale + .5, 0, 1) * np.clip((yy - start + 15) / 10, 0, 1) * (yy < end)
+    result = (source * cutoff[..., None]).round().astype(np.uint8)
+    stroke = np.clip((4 - arm_edge) * scale + .5, 0, 1) * joined
+    result[..., :3] = (result[..., :3] * (1 - stroke[..., None]) +
+                       16 * (stroke * cutoff)[..., None]).round()
+    result[..., 3] = (result[..., 3] * (1 - stroke) + 255 * stroke * cutoff).round()
+    return Image.fromarray(result)
+
+
+near = cut_arm(1, 220, 420,
+    [(220, 306), (239, 300), (267, 316), (278, 323), (293, 300), (317, 278),
+     (344, 266), (371, 263), (399, 269), (420, 277)],
+    [(205, 306), (241, 301), (272, 297), (293, 291), (319, 278),
+     (343, 270), (367, 263), (384, 258), (404, 260), (419, 249)],
+    (318, 405), (241, 171, 119))
+far = cut_arm(-1, 266, 429,
+    [(266, 402), (282, 396), (306, 402), (336, 413), (365, 420), (390, 421),
+     (412, 416), (429, 411)],
+    [(251, 425), (266, 401), (284, 397), (308, 403), (339, 414),
+     (365, 420), (383, 419), (402, 421), (428, 425)],
+    (312, 425), (201, 128, 87))
+art = {"arm-far": far, "character": Image.fromarray(body), "arm-near": near}
 
 bones = []
 positions = {}
@@ -52,7 +100,8 @@ def bone(name, parent, x, y):
 
 bone("root", None, 0, 0)
 bone("stance", "root", 350, 690)
-bone("chest", "stance", 352, 328)
+bone("hips", "stance", 350, 332)
+bone("chest", "hips", 352, 328)
 bone("head", "chest", 325, 172)
 bone("hair", "head", 325, 105)
 bone("hair-tips", "hair", 323, 128)
@@ -68,48 +117,57 @@ def smooth(low, high, value):
     return t * t * (3 - 2 * t)
 
 
-def weights(x, y):
+def weights(part, x, y):
+    if part != "character":
+        near = part == "arm-near"
+        stem = smooth(223, 259, y) if near else smooth(265, 297, y)
+        elbow = smooth(266, 301, y) if near else smooth(308, 343, y)
+        return {"chest": 1 - stem, part: stem * (1 - elbow),
+                part.replace("arm-", "forearm-"): stem * elbow}
     upper = 1 - smooth(289, 392, y)
+    hips = 1 - smooth(407, 582, y)
     head = 1 - smooth(158, 185, y)
     outer_hair = max(1 - smooth(278, 299, x), smooth(386, 409, x))
     hair_tip = outer_hair * smooth(110, 153, y) * (1 - smooth(161, 175, y))
-    shoulder = np.interp(y, (185, 220, 267, 285, 315, 349, 399),
-                         (308, 307, 302, 307, 292, 273, 260))
-    near = (1 - smooth(shoulder - 4, shoulder + 3, x)) * smooth(174, 208, y) * (1 - smooth(420, 438, y))
-    far_edge = np.interp(y, (259, 284, 313, 348, 409), (407, 395, 404, 416, 420))
-    far = smooth(far_edge - 1, far_edge + 6, x) * smooth(252, 283, y) * (1 - smooth(424, 444, y))
-    near_elbow = smooth(266, 301, y)
-    far_elbow = smooth(308, 343, y)
-    torso = (1 - near - far) * (1 - head)
+    torso = (1 - upper) * (1 - head)
     return {
-        "stance": torso * (1 - upper),
-        "chest": torso * upper,
+        "stance": torso * (1 - hips),
+        "hips": torso * hips,
+        "chest": upper * (1 - head),
         "head": head * (1 - hair_tip),
         "hair-tips": head * hair_tip,
-        "arm-near": near * (1 - head) * (1 - near_elbow),
-        "forearm-near": near * (1 - head) * near_elbow,
-        "arm-far": far * (1 - head) * (1 - far_elbow),
-        "forearm-far": far * (1 - head) * far_elbow,
     }
 
 
-cols, rows = 37, 101
-uvs, vertices, triangles = [], [], []
-for row in range(rows):
-    for col in range(cols):
-        u, v = col / (cols - 1), row / (rows - 1)
-        uvs.extend((round(u, 6), round(v, 6)))
-        x, y = (left + u * width) / scale, (top + v * height) / scale
-        influences = [(name, weight) for name, weight in weights(x, y).items() if weight > .0001]
-        total = sum(weight for _, weight in influences)
-        vertices.append(len(influences))
-        for name, weight in influences:
-            px, py = positions[name]
-            vertices.extend((indices[name], round((x - px) * scale, 3),
-                             round((py - y) * scale, 3), round(weight / total, 6)))
-        if row and col:
-            br = row * cols + col
-            triangles.extend((br - cols - 1, br - 1, br, br - cols - 1, br, br - cols))
+def mesh(part, left, top, width, height):
+    cols, rows = int(width / 14) + 2, int(height / 14) + 2
+    uvs, vertices, triangles = [], [], []
+    for row in range(rows):
+        for col in range(cols):
+            u, v = col / (cols - 1), row / (rows - 1)
+            uvs.extend((round(u, 6), round(v, 6)))
+            x, y = (left + u * width) / scale, (top + v * height) / scale
+            influences = [(name, weight) for name, weight in weights(part, x, y).items() if weight > .0001]
+            total = sum(weight for _, weight in influences)
+            vertices.append(len(influences))
+            for name, weight in influences:
+                px, py = positions[name]
+                vertices.extend((indices[name], round((x - px) * scale, 3),
+                                 round((py - y) * scale, 3), round(weight / total, 6)))
+            if row and col:
+                br = row * cols + col
+                triangles.extend((br - cols - 1, br - 1, br, br - cols - 1, br, br - cols))
+    return {"type": "mesh", "uvs": uvs, "triangles": triangles, "vertices": vertices,
+            "width": width, "height": height}
+
+
+sprites = []
+attachments = {}
+for part, sprite in art.items():
+    l, t, r, b = sprite.getbbox()
+    l, t, r, b = l - 2, t - 2, r + 2, b + 2
+    sprites.append((part, sprite.crop((l, t, r, b))))
+    attachments[part] = {part: mesh(part, l, t, r - l, b - t)}
 
 
 def clip(duration, poses, breath=0):
@@ -130,16 +188,14 @@ def clip(duration, poses, breath=0):
 
 
 rig = {
-    "skeleton": {"spine": "3.8.99", "width": width, "height": height},
+    "skeleton": {"spine": "3.8.99"},
     "bones": bones,
-    "slots": [{"name": "character", "bone": "root", "attachment": "stereo-girl"}],
-    "skins": [{"name": "default", "attachments": {"character": {"stereo-girl": {
-        "type": "mesh", "uvs": uvs, "triangles": triangles, "vertices": vertices,
-        "width": width, "height": height,
-    }}}}],
+    "slots": [{"name": part, "bone": "root", "attachment": part} for part in art],
+    "skins": [{"name": "default", "attachments": attachments}],
     "animations": {
         "animation": clip(5.6, {
-            "stance": [(1.9, -.65), (3.9, .6)],
+            "stance": [(1.9, -1.1), (3.9, 1.0)],
+            "hips": [(1.7, -1.65), (3.7, 1.45)],
             "chest": [(1.65, 1.05), (3.5, -.8)],
             "head": [(1.6, -3.4), (3.5, 2.75), (4.65, -.8)],
             "hair-tips": [(1.85, 1.1), (3.95, -1.25)],
@@ -164,9 +220,22 @@ rig = {
         }, breath=.019),
     },
 }
-(directory / "stereo-girl.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
-(directory / "stereo-girl.atlas").write_text(
-    f"stereo-girl.png\nsize: {width}, {height}\nformat: RGBA8888\n"
-    f"filter: Linear,Linear\nrepeat: none\nstereo-girl\n  rotate: false\n  xy: 0, 0\n"
-    f"  size: {width}, {height}\n  orig: {width}, {height}\n  offset: 0, 0\n  index: -1\n"
-)
+rig["animations"]["animation"]["bones"]["hips"]["translate"] = [
+    {"time": time, "x": x * scale, "y": 0, **({"curve": .3, "c3": .7} if time < 5.6 else {})}
+    for time, x in ((0, 0), (1.7, -4), (3.7, 4), (5.6, 0))
+]
+width = sum(sprite.width + 2 for _, sprite in sprites)
+height = max(sprite.height for _, sprite in sprites)
+atlas = Image.new("RGBA", (width, height))
+layout = [f"stereo-girl-v3.png\nsize: {width}, {height}\nformat: RGBA8888\n"
+          "filter: Linear,Linear\nrepeat: none\n"]
+x = 0
+for part, sprite in sprites:
+    atlas.paste(sprite, (x, 0))
+    size = f"{sprite.width}, {sprite.height}"
+    layout.append(f"{part}\n  rotate: false\n  xy: {x}, 0\n  size: {size}\n"
+                  f"  orig: {size}\n  offset: 0, 0\n  index: -1\n")
+    x += sprite.width + 2
+atlas.save(directory / "stereo-girl-v3.png", optimize=True)
+(directory / "stereo-girl-v3.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
+(directory / "stereo-girl-v3.atlas").write_text("".join(layout))

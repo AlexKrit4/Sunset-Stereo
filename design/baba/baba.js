@@ -115,8 +115,8 @@ function mount() {
   place();
   try {
     player = new spine.SpinePlayer(host, {
-      jsonUrl: new URL('./stereo-girl.json', import.meta.url).href,
-      atlasUrl: new URL('./stereo-girl.atlas', import.meta.url).href,
+      jsonUrl: new URL('./stereo-girl-v3.json', import.meta.url).href,
+      atlasUrl: new URL('./stereo-girl-v3.atlas', import.meta.url).href,
       animation: IDLE,
       showControls: false,
       alpha: true,

@@ -206,16 +206,22 @@ with sync_playwright() as pw:
       const hair = skeleton.findBone('hair');
       const head = skeleton.findBone('head');
       const tips = skeleton.findBone('hair-tips');
-      const meshBones = skeleton.findSlot('character').getAttachment().bones;
-      const weightedBones = new Set();
-      for (let i = 0; i < meshBones.length;) {
-        const count = meshBones[i++];
-        for (let end = i + count; i < end; i++) {
-          weightedBones.add(skeleton.bones[meshBones[i]].data.name);
+      const weightedBySlot = name => {
+        const meshBones = skeleton.findSlot(name).getAttachment().bones;
+        const weighted = new Set();
+        for (let i = 0; i < meshBones.length;) {
+          const count = meshBones[i++];
+          for (let end = i + count; i < end; i++) {
+            weighted.add(skeleton.bones[meshBones[i]].data.name);
+          }
         }
-      }
+        return weighted;
+      };
+      const body = weightedBySlot('character');
       return hair.parent === head && tips.parent === hair &&
-        ['head', 'hair-tips', 'forearm-near', 'forearm-far'].every(name => weightedBones.has(name)) &&
+        ['hips', 'head', 'hair-tips'].every(name => body.has(name)) &&
+        ['near', 'far'].every(side => !body.has('forearm-' + side) &&
+          weightedBySlot('arm-' + side).has('forearm-' + side)) &&
         skeleton.data.animations.every(clip => !clip.timelines.some(track => track.boneIndex === hair.data.index));
     }""")
     print("Spine hair mesh follows the head; hair roots have no independent animation tracks.", flush=True)
@@ -250,6 +256,7 @@ with sync_playwright() as pw:
         if (a.animationName === 'beach-cloud') {
           a.currentTime = delay + duration * 1.495;
           wrapOpacity = +getComputedStyle(a.effect.target).opacity;
+          if (duration > 96000) return [a.effect.target.classList[1], false, wrapOpacity];
         }
         return [a.effect.target.classList[1], moves, wrapOpacity];
       });
@@ -285,7 +292,7 @@ with sync_playwright() as pw:
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 
     for clip, times in (
-        ("animation", (0, 1.6, 3.5)), ("win-nod", (.19, .45)), ("win-cheer", (.55, 1.55))
+        ("animation", (0, 1.7, 3.7)), ("win-nod", (.19, .45)), ("win-cheer", (.55, 1.55))
     ):
         for index, time in enumerate(times):
             page.evaluate("""([clip, time]) => {
@@ -311,6 +318,7 @@ with sync_playwright() as pw:
     canvas = big.locator(".stereo-coins")
     canvas.wait_for()
     page.wait_for_timeout(900)
+    assert page.locator("#baba").evaluate("(el) => getComputedStyle(el).filter.includes('blur(7px)')")
     assert canvas.evaluate("(c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v,i) => i % 4 === 3 && v > 0)")
     page.screenshot(path=screens / "sunset-big-win.png")
     text_styles = """win => ['.titles', '.amount'].map(selector => {
@@ -346,6 +354,7 @@ with sync_playwright() as pw:
     for name in ("SUPER", "MEGA", "EPIC", "SUNSET"):
         page.wait_for_function("name => document.querySelector('[data-bigwin-left]')?.dataset.bigwinLeft === name", arg=name)
         assert canvas.count() == 1
+        assert page.locator("#baba").evaluate("(el) => getComputedStyle(el).filter.includes('blur(7px)')")
         current = big.evaluate(text_styles)
         assert all(size > prev_size and above for (size, above), (prev_size, _) in zip(current, previous)), current
         previous = current
@@ -364,6 +373,7 @@ with sync_playwright() as pw:
     print("Peak coins drawn per frame (BIG → SUNSET):", peaks, flush=True)
     big.click()
     big.wait_for(state="detached", timeout=15000)
+    page.wait_for_function("getComputedStyle(document.querySelector('#baba')).filter.includes('blur(0px)')")
     assert canvas.count() == 0
     assert page.evaluate("window.__baba.player.animationState.getCurrent(0).animation.name") == "animation"
     print("Closing celebration removes canvas and Spine is back in idle.", flush=True)
