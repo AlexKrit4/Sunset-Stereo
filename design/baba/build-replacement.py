@@ -49,22 +49,23 @@ source = np.asarray(rgba)
 body = source.copy()
 
 
-def cut_arm(direction, start, end, hip, arm, join, skin):
+def cut_arm(direction, start, end, hip, arm, hip_join, arm_join, skin):
     body_edge = direction * (xx - outline(hip, yy))
     arm_edge = -direction * (xx - outline(arm, yy))
     band = (yy >= start) & (yy < end)
+    redraw = (yy >= hip_join[0]) & (yy < hip_join[1])
     keep = np.clip(body_edge * scale + .5, 0, 1)
     body[:] = np.where(band[..., None], (body * keep[..., None]).round(), body)
-    joined = np.clip((yy - join[0]) / 9, 0, 1) * np.clip((join[1] - yy) / 9, 0, 1)
-    paint = np.clip((14 - body_edge) / 5, 0, 1) * joined
-    fill = np.clip((body_edge - 5) * scale + .5, 0, 1)
+    paint = np.clip((13 - body_edge) / 5, 0, 1) * redraw
+    fill = np.clip((body_edge - 5.5) * scale + .5, 0, 1)
     color = 16 + fill[..., None] * (np.array(skin) - 16)
     body[..., :3] = (body[..., :3] * (1 - paint[..., None]) +
                     color * (paint * keep)[..., None]).round()
     body[..., 3] = (body[..., 3] * (1 - paint) + 255 * paint * keep).round()
     cutoff = np.clip(arm_edge * scale + .5, 0, 1) * np.clip((yy - start + 15) / 10, 0, 1) * (yy < end)
     result = (source * cutoff[..., None]).round().astype(np.uint8)
-    stroke = np.clip((4 - arm_edge) * scale + .5, 0, 1) * joined
+    stroke = (np.clip((4.5 - arm_edge) * scale + .5, 0, 1) *
+              (yy >= arm_join[0]) * (yy < arm_join[1]))
     result[..., :3] = (result[..., :3] * (1 - stroke[..., None]) +
                        16 * (stroke * cutoff)[..., None]).round()
     result[..., 3] = (result[..., 3] * (1 - stroke) + 255 * stroke * cutoff).round()
@@ -72,17 +73,19 @@ def cut_arm(direction, start, end, hip, arm, join, skin):
 
 
 near = cut_arm(1, 220, 420,
-    [(220, 306), (239, 300), (267, 316), (278, 323), (293, 300), (317, 278),
-     (344, 266), (371, 263), (399, 269), (420, 277)],
-    [(205, 306), (241, 301), (272, 297), (293, 291), (319, 278),
-     (343, 270), (367, 263), (384, 258), (404, 260), (419, 249)],
-    (318, 405), (241, 171, 119))
+    [(220, 306), (239, 300), (270, 320), (280, 318), (292, 303),
+     (310, 289), (331, 275), (350, 265), (365, 261), (374, 263.5),
+     (385, 265), (400, 269), (420, 278)],
+    [(205, 306), (241, 305), (272, 305), (288, 302), (300, 300),
+     (320, 284), (340, 273), (360, 264), (374, 265), (385, 261),
+     (400, 260), (419, 254)],
+    (292, 375), (296, 375), (241, 171, 119))
 far = cut_arm(-1, 266, 429,
-    [(266, 402), (282, 396), (306, 402), (336, 413), (365, 420), (390, 421),
-     (412, 416), (429, 411)],
-    [(251, 425), (266, 401), (284, 397), (308, 403), (339, 414),
-     (365, 420), (383, 419), (402, 421), (428, 425)],
-    (312, 425), (201, 128, 87))
+    [(266, 402), (282, 394), (306, 401), (336, 412), (365, 423), (389, 424),
+     (402, 420), (412, 418), (429, 413)],
+    [(251, 425), (266, 398), (284, 391), (308, 398), (339, 408),
+     (365, 417), (383, 421), (399, 420), (413, 424), (428, 435)],
+    (297, 400), (298, 400), (201, 128, 87))
 art = {"arm-far": far, "character": Image.fromarray(body), "arm-near": near}
 
 bones = []
@@ -124,8 +127,8 @@ def weights(part, x, y):
         elbow = smooth(266, 301, y) if near else smooth(308, 343, y)
         return {"chest": 1 - stem, part: stem * (1 - elbow),
                 part.replace("arm-", "forearm-"): stem * elbow}
-    upper = 1 - smooth(289, 392, y)
-    hips = 1 - smooth(407, 582, y)
+    upper = 1 - smooth(275, 318, y)
+    hips = 1 - smooth(440, 582, y)
     head = 1 - smooth(158, 185, y)
     outer_hair = max(1 - smooth(278, 299, x), smooth(386, 409, x))
     hair_tip = outer_hair * smooth(110, 153, y) * (1 - smooth(161, 175, y))
@@ -227,7 +230,7 @@ rig["animations"]["animation"]["bones"]["hips"]["translate"] = [
 width = sum(sprite.width + 2 for _, sprite in sprites)
 height = max(sprite.height for _, sprite in sprites)
 atlas = Image.new("RGBA", (width, height))
-layout = [f"stereo-girl-v3.png\nsize: {width}, {height}\nformat: RGBA8888\n"
+layout = [f"stereo-girl-v4.png\nsize: {width}, {height}\nformat: RGBA8888\n"
           "filter: Linear,Linear\nrepeat: none\n"]
 x = 0
 for part, sprite in sprites:
@@ -236,6 +239,6 @@ for part, sprite in sprites:
     layout.append(f"{part}\n  rotate: false\n  xy: {x}, 0\n  size: {size}\n"
                   f"  orig: {size}\n  offset: 0, 0\n  index: -1\n")
     x += sprite.width + 2
-atlas.save(directory / "stereo-girl-v3.png", optimize=True)
-(directory / "stereo-girl-v3.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
-(directory / "stereo-girl-v3.atlas").write_text("".join(layout))
+atlas.save(directory / "stereo-girl-v4.png", optimize=True)
+(directory / "stereo-girl-v4.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
+(directory / "stereo-girl-v4.atlas").write_text("".join(layout))

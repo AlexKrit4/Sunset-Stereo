@@ -288,6 +288,17 @@ with sync_playwright() as pw:
     print("Palms, bushes, clouds and water glint animate independently; reduced motion shows the matching still.", flush=True)
     page.locator("#baba.show").wait_for()
     page.wait_for_function("getComputedStyle(document.querySelector('#baba')).opacity === '1'")
+    frame = page.locator(".cabinet .frame")
+    wood_source = """el => {
+      const { borderImageSource, borderImageSlice } = getComputedStyle(el, '::after');
+      return borderImageSlice === '80 78 83 79' ? borderImageSource.slice(5, -2) : '';
+    }"""
+    wood_url = frame.evaluate(wood_source)
+    assert wood_url.endswith("/frame-wood.webp")
+    with urlopen(wood_url, timeout=15) as response:
+        wood = Image.open(BytesIO(response.read())).convert("RGBA")
+    assert wood.getpixel((wood.width // 2, wood.height // 2))[3] == 0
+    assert frame.locator(".cartoon-trim").count() == 0
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 
@@ -307,6 +318,7 @@ with sync_playwright() as pw:
     page.evaluate("() => { window.__baba.player.animationState.setAnimation(0, 'animation', true); }")
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_function("getComputedStyle(document.querySelector('#baba')).visibility === 'hidden'")
+    assert frame.evaluate(wood_source) == wood_url
     page.screenshot(path=screens / "character-portrait-layout.png")
     page.set_viewport_size({"width": 1600, "height": 900})
     page.locator("#baba").wait_for(state="visible")
@@ -318,7 +330,14 @@ with sync_playwright() as pw:
     canvas = big.locator(".stereo-coins")
     canvas.wait_for()
     page.wait_for_timeout(900)
-    assert page.locator("#baba").evaluate("(el) => getComputedStyle(el).filter.includes('blur(7px)')")
+    shared_overlay = """win => {
+      const girl = document.querySelector('#baba');
+      const { left, top, width, height } = girl.getBoundingClientRect();
+      const topLayer = document.elementFromPoint(left + width / 2, top + height / 2);
+      return win.contains(topLayer) && getComputedStyle(girl).filter === 'none' &&
+        +getComputedStyle(girl).zIndex < +getComputedStyle(win).zIndex;
+    }"""
+    assert big.evaluate(shared_overlay)
     assert canvas.evaluate("(c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v,i) => i % 4 === 3 && v > 0)")
     page.screenshot(path=screens / "sunset-big-win.png")
     text_styles = """win => ['.titles', '.amount'].map(selector => {
@@ -354,7 +373,7 @@ with sync_playwright() as pw:
     for name in ("SUPER", "MEGA", "EPIC", "SUNSET"):
         page.wait_for_function("name => document.querySelector('[data-bigwin-left]')?.dataset.bigwinLeft === name", arg=name)
         assert canvas.count() == 1
-        assert page.locator("#baba").evaluate("(el) => getComputedStyle(el).filter.includes('blur(7px)')")
+        assert big.evaluate(shared_overlay)
         current = big.evaluate(text_styles)
         assert all(size > prev_size and above for (size, above), (prev_size, _) in zip(current, previous)), current
         previous = current
@@ -373,7 +392,7 @@ with sync_playwright() as pw:
     print("Peak coins drawn per frame (BIG → SUNSET):", peaks, flush=True)
     big.click()
     big.wait_for(state="detached", timeout=15000)
-    page.wait_for_function("getComputedStyle(document.querySelector('#baba')).filter.includes('blur(0px)')")
+    assert page.locator("#baba").evaluate("(el) => getComputedStyle(el).filter === 'none'")
     assert canvas.count() == 0
     assert page.evaluate("window.__baba.player.animationState.getCurrent(0).animation.name") == "animation"
     print("Closing celebration removes canvas and Spine is back in idle.", flush=True)

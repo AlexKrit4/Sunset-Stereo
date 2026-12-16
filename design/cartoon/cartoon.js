@@ -22,7 +22,6 @@ let lastWin = false;
 let lastBigWin = null;
 let lastBurstAt = 0;
 let lastBoot = null;
-let lastFrame = null;
 let raf = 0;
 const timers = new Set();
 const cleanups = new WeakMap();
@@ -68,18 +67,6 @@ function burst(frame, featured = false) {
   clearAfter(() => effects.replaceChildren(), 1200);
 }
 
-function mountFrame(frame) {
-  if (!frame || frame === lastFrame) return;
-  lastFrame = frame;
-  if (frame.querySelector('.cartoon-trim')) return;
-  const trim = document.createElement('div');
-  trim.className = 'cartoon-trim';
-  trim.setAttribute('aria-hidden', 'true');
-  trim.innerHTML = '<i class="cartoon-bolt"></i>'.repeat(4) +
-    `<div class="cartoon-lights">${Array.from({length: 10}, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
-  frame.append(trim);
-}
-
 function mountBoot(boot) {
   if (!boot || boot === lastBoot) return;
   lastBoot = boot;
@@ -123,7 +110,6 @@ function update() {
     track.style.setProperty('--load-progress', `${Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0}%`);
   }
   const frame = app.querySelector('.frame');
-  mountFrame(frame);
   const spin = app.querySelector('#spinBtn');
   const busy = !boot && !intro && !!spin?.disabled;
   const phase = boot ? 'loading' : intro ? 'intro' : busy ? 'spinning' : 'ready';

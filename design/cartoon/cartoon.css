@@ -24,38 +24,23 @@ html.cartoon-ui .play-row{width:min(calc(100% - 52px),calc((100dvh - 280px)*1.5)
 html.cartoon-ui .masthead{width:360px;height:130px;top:-133px;z-index:4}
 html.cartoon-ui .masthead img{filter:drop-shadow(0 6px 0 #29183325);width:100%;height:100%}
 
-/* Deep enamel sides, a warm illuminated rim and a quiet reel well. */
 html.cartoon-ui .frame{
-  isolation:isolate;aspect-ratio:1.5;padding:17px;border:4px solid var(--ink);
-  border-radius:25px;
-  background:linear-gradient(135deg,#ffe5a0 0%,#ffca6e 25%,#ed884e 58%,#e26775 80%,#ffc67c 100%);
-  box-shadow:0 0 0 2px #ffe9bb,0 8px 0 #843e64,0 13px 0 var(--ink),0 18px 32px #2c17354d,inset 0 3px 0 #fff1bd;
+  --frame-padding:17px;--frame-border:4px;
+  isolation:isolate;aspect-ratio:1.5;padding:var(--frame-padding);border:var(--frame-border) solid transparent;
+  border-radius:0;background:#24172f padding-box;
+  box-shadow:0 8px 0 #381b29,0 18px 32px #2c17354d;
 }
-html.cartoon-ui .frame::before{
-  inset:12px;border:3px solid #271831;border-radius:15px;
-  background:linear-gradient(160deg,#382240,#24172f 65%);
-  box-shadow:inset 0 4px 0 #0e0b1a70,0 1px 0 #ffdf9b;
-}
+html.cartoon-ui .frame::before{content:none}
 html.cartoon-ui .frame::after{
-  inset:3px;border:2px solid #fff0c799;border-bottom-color:#904763;
-  border-radius:18px;background:none;box-shadow:none;
+  inset:calc(-1 * var(--frame-border));z-index:2;border:0 solid transparent;border-radius:0;
+  border-image:url("./frame-wood.webp") 80 78 83 79 / calc(var(--frame-padding) + var(--frame-border)) stretch;
+  background:none;box-shadow:none;
 }
 html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:linear-gradient(#30203e,#22182e)}
 html.cartoon-ui .viewport canvas{image-rendering:auto;filter:none}
-.cartoon-trim{position:absolute;inset:0;z-index:3;pointer-events:none}
-.cartoon-bolt{position:absolute;width:8px;height:8px;border:2px solid #64304d;border-radius:50%;background:#fff1bc;box-shadow:inset 0 -2px #d09160}
-.cartoon-bolt:nth-child(1){left:4px;top:4px}
-.cartoon-bolt:nth-child(2){right:4px;top:4px}
-.cartoon-bolt:nth-child(3){left:4px;bottom:4px}
-.cartoon-bolt:nth-child(4){right:4px;bottom:4px}
-.cartoon-lights{position:absolute;top:3px;left:8%;width:84%;display:flex;justify-content:space-between}
-.cartoon-lights i{width:30px;height:4px;border-radius:4px;background:#fff5c2;box-shadow:0 1px #b4635a;opacity:.75}
-html.cartoon-ui[data-play-phase="spinning"] .cartoon-lights i{animation:stereo-led .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-90ms)}
 html.cartoon-ui .cabinet.feature .frame{
-  background:linear-gradient(145deg,#c2ffe1,#58d9bc 35%,#398f9e 66%,#ffcc74);
-  box-shadow:0 0 0 2px #e3ffda,0 8px 0 #285b68,0 13px 0 var(--ink),0 15px 36px #57eec53b;
+  box-shadow:0 8px 0 #381b29,0 15px 36px #57eec53b;
 }
-html.cartoon-ui .cabinet.feature .frame::before{border-color:#173c43;background:#20333e}
 html.cartoon-ui .frame.stereo-win{animation:stereo-frame-win 850ms ease-out}
 
 /* Physical, readable controls, with enough space for currency amounts. */
@@ -265,9 +250,8 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .cartoon-ambience i:nth-child(3){left:17%;top:74%;animation-delay:-7s;width:4px;height:4px}
 .cartoon-ambience i:nth-child(4){left:86%;top:80%;animation-delay:-2s;width:4px;height:4px}
 .cartoon-spark{position:absolute;width:var(--size,10px);height:var(--size,10px);background:var(--spark-color,#ffdf84);clip-path:polygon(50% 0,62% 33%,100% 50%,64% 62%,50% 100%,36% 64%,0 50%,35% 35%);animation:stereo-spark 950ms cubic-bezier(.15,.5,.35,1) both}
-html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.cartoon-lights i,.spin svg.arrows){animation-play-state:paused!important}
+html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrows){animation-play-state:paused!important}
 @keyframes stereo-turn{to{transform:rotate(360deg)}}
-@keyframes stereo-led{to{opacity:.25}}
 @keyframes stereo-panel-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes stereo-value-pop{30%{transform:translateY(-3px) scale(1.05)}}
 @keyframes stereo-frame-win{20%{filter:brightness(1.14)}to{filter:none}}
@@ -292,8 +276,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.cartoon-lights
  html.cartoon-ui .play-area{padding:94px 0 12px}
  html.cartoon-ui .play-row{width:min(calc(100% - 48px),calc((100dvh - 231px)*1.5),970px)}
  html.cartoon-ui .masthead{width:280px;height:101px;top:-105px}
- html.cartoon-ui .frame{padding:13px;border-radius:20px}
- html.cartoon-ui .frame::before{inset:9px;border-radius:12px}
+ html.cartoon-ui .frame{--frame-padding:13px}
  html.cartoon-ui .dock.svelte-ly1w2p{height:78px;min-height:78px;flex-basis:78px;border-radius:20px}
  html.cartoon-ui .dock .provider{height:54px}
  html.cartoon-ui .slot-buy-label{font-size:18px}
@@ -307,13 +290,8 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.cartoon-lights
  html.cartoon-ui .play-area{padding:102px 0 18px}
  html.cartoon-ui .play-row{width:100%;max-width:620px}
  html.cartoon-ui .masthead{width:280px;height:104px;top:-111px}
- html.cartoon-ui .frame{padding:9px;border:3px solid var(--ink);border-radius:18px;box-shadow:0 0 0 1px #ffe9bb,0 6px #843e64,0 9px var(--ink),0 14px 25px #2c17354d}
- html.cartoon-ui .frame::before{inset:5px;border-width:2px;border-radius:10px}
- html.cartoon-ui .frame::after{inset:2px;border-radius:13px;border-width:1px}
+ html.cartoon-ui .frame{--frame-padding:9px;--frame-border:3px;box-shadow:0 6px 0 #381b29,0 14px 25px #2c17354d}
  html.cartoon-ui .viewport{border-radius:5px}
- .cartoon-bolt{width:5px;height:5px;border-width:1px}
- .cartoon-lights{top:2px;left:10%;width:80%}
- .cartoon-lights i{height:2px;width:16px}
  html.cartoon-ui .dock.svelte-ly1w2p{height:162px;min-height:162px;flex-basis:162px;grid-template-columns:30px minmax(62px,1fr) minmax(62px,1fr) 94px;grid-template-rows:48px 78px;gap:10px 7px;padding:11px 10px;border-radius:22px}
  html.cartoon-ui .dock .stat{min-width:0;min-height:40px}
  html.cartoon-ui .dock .stat span{font-size:8px;letter-spacing:.4px;margin-bottom:5px}
@@ -397,11 +375,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.cartoon-lights
  html.cartoon-ui .play-area{padding:65px 0 8px}
  html.cartoon-ui .play-row{width:min(calc(100% - 38px),calc((100dvh - 160px)*1.5))}
  html.cartoon-ui .masthead{width:176px;height:64px;top:-66px}
- html.cartoon-ui .frame{padding:9px;border-width:3px;border-radius:16px;box-shadow:0 0 0 1px #ffe9bb,0 4px #843e64,0 7px var(--ink)}
- html.cartoon-ui .frame::before{inset:5px;border-width:2px;border-radius:8px}
- html.cartoon-ui .frame::after{inset:1px;border-width:1px;border-radius:11px}
- .cartoon-bolt{width:5px;height:5px;border-width:1px}
- .cartoon-lights i{height:2px;width:14px}
+ html.cartoon-ui .frame{--frame-padding:9px;--frame-border:3px;box-shadow:0 4px 0 #381b29}
  html.cartoon-ui .dock.svelte-ly1w2p{height:62px;min-height:62px;flex-basis:62px;padding:6px 12px;gap:12px;border-radius:17px}
  html.cartoon-ui .dock .menu{width:30px;height:34px;padding:6px}
  html.cartoon-ui .dock .stat{min-width:68px;min-height:38px}
