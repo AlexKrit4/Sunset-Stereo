@@ -5,7 +5,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import binary_fill_holes, gaussian_filter
 
 
 directory = Path(__file__).parent
@@ -123,10 +123,11 @@ def west_cloud():
     save("cloud-west", roi, alpha, rgb)
 
 
-def palm(name, box, outline, anchor, pivot, reach=77):
+def palm(name, box, outline, anchor, pivot, protect=(), overlap=()):
     roi = bounds(*box)
     area = region(roi)
-    pixels = plate[area]
+    pixels = source[area].astype(float)
+    current = plate[area].astype(float)
     seed = polygon(roi, outline)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))
     certain = cv2.erode(seed, kernel) > 0
@@ -135,33 +136,75 @@ def palm(name, box, outline, anchor, pivot, reach=77):
     labels[band] = cv2.GC_PR_BGD
     labels[seed > 0] = cv2.GC_PR_FGD
     labels[certain] = cv2.GC_FGD
-    cv2.grabCut(pixels.copy(), labels, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
+    cv2.grabCut(pixels.astype(np.uint8), labels, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
     mask = (labels == cv2.GC_FGD) | (labels == cv2.GC_PR_FGD)
-    sky = sky_fit(pixels.astype(float), band)
-    near_outline = cv2.dilate(seed, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (reach, reach))).astype(bool)
+    sky_left = np.median(plate[roi[1]:roi[3], point(386, 0)[0]:point(400, 0)[0]], axis=1)
+    sky_right = np.median(plate[roi[1]:roi[3], point(619, 0)[0]:point(635, 0)[0]], axis=1)
+    farther_sky = sky_left if box[0] < 512 else sky_right
+    farther_sky = gaussian_filter(farther_sky, (12, 0))[:, None, :]
+    clean_sky = np.linalg.norm(current - farther_sky, axis=2) < 42
+    sky = sky_fit(current, band | ~clean_sky)
+    sky = np.clip(sky, farther_sky - 32, farther_sky + 32)
+    near_outline = cv2.dilate(seed, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (37, 37))).astype(bool)
     y = np.arange(roi[1], roi[3])[:, None] / sy
-    mask |= (y > anchor + 32) & near_outline & (pixels[..., 0] + 26. < sky[..., 0])
+    protected = polygon(roi, protect).astype(bool) if protect else np.zeros(seed.shape, dtype=bool)
+    dark_stroke = pixels.sum(axis=2) < sky.sum(axis=2) - 85
+    yellow_stroke = (pixels[..., 1] > sky[..., 1] + 45) & (pixels[..., 2] + 45. < sky[..., 2])
+    mask |= near_outline & (
+        (pixels[..., 0] + 26. < sky[..., 0]) | dark_stroke | yellow_stroke
+    )
+    hidden = polygon(roi, overlap).astype(bool) if overlap else np.zeros(seed.shape, dtype=bool)
+    mask &= ~(protected | hidden)
     joined = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_CLOSE,
-                              cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)))
+                              cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
     _, components, stats, _ = cv2.connectedComponentsWithStats(joined)
     main = components == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
-    alpha = gaussian_filter((main & mask).astype(float), .72)
-    attach = np.clip((y - anchor) / 34, 0, 1)
-    attach = attach ** 2 * (3 - 2 * attach)
-    alpha *= attach
-    sweep = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 21))
-    cover = cv2.dilate(mask.astype(np.uint8), sweep)
-    repair = gaussian_filter(cover.astype(float), 3) * attach
-    residual = np.clip(pixels.astype(float) - sky, -8, 35)
-    indexes = distance_transform_edt(cover, return_distances=False, return_indices=True)
-    edge_residual = gaussian_filter(residual[tuple(indexes)], (3, 3, 0))
-    depth = distance_transform_edt(cover)
-    backdrop = sky + edge_residual * np.exp(-depth[..., None] / 6)
-    foreground = pixels.astype(float)
-    fringe = (alpha > 0) & (alpha < 1) & (attach >= .99)
-    foreground[fringe] = (foreground[fringe] - backdrop[fringe] * (1 - alpha[fringe, None])) / np.maximum(alpha[fringe, None], .02)
-    plate[area] = np.uint8(np.clip(np.rint(pixels + (backdrop - pixels) * repair[..., None]), 0, 255))
-    save(name, roi, alpha, foreground, pivot)
+    silhouette = main & mask
+    if name in ("palm-west", "palm-east"):
+        red, green, blue = pixels.transpose(2, 0, 1)
+        ink = np.maximum.reduce((red, green, blue)) < 85
+        cool_leaf = (red + 20 < blue) & (green > 30)
+        warm_leaf = (green > 48) & (green > blue + 20) & (green > red * .59)
+        leaf = binary_fill_holes(ink | cool_leaf | warm_leaf).astype(np.uint8)
+        foliage = cv2.dilate(leaf, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))).astype(bool)
+        silhouette &= foliage | (y < anchor + 18)
+    if name == "palm-east":
+        silhouette &= ~polygon(roi, [(745,0),(833,0),(814,19),(797,31),(785,42),(774,55),
+                                     (764,72),(752,86),(745,85)]).astype(bool)
+    if name == "palm-west":
+        silhouette &= ~polygon(roi, [(145,48),(169,57),(179,66),(172,81),(160,112),
+                                     (145,135)]).astype(bool)
+    alpha = gaussian_filter(silhouette.astype(float), 1.1)
+    sweep = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (35, 35))
+    cover = cv2.dilate((silhouette | (dark_stroke & band & ~protected) | hidden).astype(np.uint8), sweep)
+    if name == "palm-east":
+        feather = gaussian_filter(cover.astype(float), 13)
+        repair = np.clip(feather * 1.35, 0, 1) * ~protected
+    else:
+        repair = gaussian_filter(cover.astype(float), 3) * ~protected
+    known = clean_sky & ~cover.astype(bool) & ~protected
+    residual = np.clip(current - sky, -28, 28) * known[..., None]
+    weight = gaussian_filter(known.astype(float), 35)
+    backdrop = sky + gaussian_filter(residual, (35, 35, 0)) / np.maximum(weight[..., None], .15)
+    foreground = sky + (pixels - sky) / np.maximum(alpha[..., None], .02)
+    plate[area] = np.uint8(np.clip(np.rint(current + (backdrop - current) * repair[..., None]), 0, 255))
+    save(name, roi, alpha * (y >= anchor - 4), foreground, pivot)
+    cap = np.clip((anchor + 7 - y) / 5, 0, 1)
+    save(f"{name}-joint", roi, alpha * cap, foreground)
+
+
+def west_trunk_sky():
+    roi = bounds(132, 94, 294, 183)
+    area = region(roi)
+    pixels = plate[area].astype(float)
+    trunk = polygon(roi, [(132,94),(164,94),(154,122),(144,147),(132,175)]).astype(bool)
+    guide = polygon(roi, [(149,110),(170,109),(184,112),(197,121),(214,125),
+                          (237,131),(262,133),(274,146),(280,166),(220,169),
+                          (197,160),(159,147),(144,143)])
+    excluded = cv2.dilate(guide, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (27, 27))).astype(bool)
+    sky = sky_fit(pixels, excluded | trunk)
+    feather = gaussian_filter(excluded.astype(float), 6) * ~trunk
+    plate[area] = np.uint8(np.rint(pixels + (sky - pixels) * feather[..., None]))
 
 
 def foam(name, box, outline):
@@ -177,11 +220,16 @@ def foam(name, box, outline):
 cloud("cloud-east", (508,99,762,174), [(513,158),(538,144),(563,130),(589,125),(607,117),(630,112),(656,108),(672,107),(693,112),(750,114),(753,140),(691,154),(547,168)])
 cloud("cloud-far", (640,148,788,211), [(645,192),(680,185),(704,176),(720,167),(739,158),(753,156),(767,163),(775,175),(784,180),(774,188),(730,192),(665,196)],
       protect=[(769,148),(788,148),(788,191),(778,173),(773,170)])
-palm("palm-west", (148,17,297,215), [(167,23),(229,22),(251,54),(275,97),(274,116),(264,118),(267,142),(263,155),(253,147),(248,171),(240,187),(232,195),(228,191),(229,155),(216,158),(206,153),(205,133),(196,142),(185,142),(181,134),(181,117),(173,114),(169,102),(174,85),(167,85),(164,77),(168,61),(160,53)], 39, (186,49))
-palm("palm-east", (744,25,895,224), [(842,28),(881,31),(886,59),(877,77),(863,89),(857,103),(847,104),(844,121),(836,128),(836,148),(831,156),(816,145),(817,176),(812,200),(807,210),(795,203),(782,185),(773,159),(765,151),(768,131),(758,128),(760,109),(765,90),(754,89),(765,72),(782,59),(807,45)], 40, (847,51))
-palm("palm-west-tip", (271,4,376,126), [(294,8),(317,6),(337,20),(346,33),(336,31),(352,54),(360,75),(366,111),(359,116),(343,106),(324,85),(313,77),(301,65),(286,57),(279,45)], 18, (316,32), 35)
-palm("palm-east-tip", (649,3,752,111), [(708,8),(747,6),(745,33),(730,56),(711,76),(700,79),(700,67),(674,90),(667,91),(664,83),(670,61),(681,43),(678,39),(688,23)], 18, (718,29), 41)
+palm("palm-west-tip", (215,0,381,133), [(220,0),(310,0),(337,19),(346,27),(338,25),(356,43),(349,42),(363,74),(368,105),(365,119),(356,114),(343,101),(331,81),(322,69),(319,84),(313,89),(302,80),(294,60),(289,54),(287,66),(280,72),(269,66),(261,48),(243,25)], 13, (267,12),
+     overlap=[(215,0),(220,0),(229,10),(243,25),(252,45),(265,64),(271,78),(259,68),(248,49),(237,29),(225,13),(215,10)])
+palm("palm-east-tip", (650,0,845,105), [(703,0),(827,0),(818,10),(801,22),(789,37),(777,42),(777,28),(766,48),(753,53),(748,46),(748,28),(741,51),(731,62),(723,64),(717,60),(716,52),(709,69),(702,77),(694,76),(693,62),(681,77),(668,91),(661,91),(660,83),(666,62),(674,46),(687,31),(682,31),(686,23),(697,10)], 13, (780,12),
+     overlap=[(825,0),(845,0),(830,11),(813,22),(796,31),(782,45),(775,46),(789,30),(805,16)])
+palm("palm-west", (145,0,288,217), [(168,0),(222,0),(237,25),(250,42),(266,64),(277,80),(277,87),(268,82),(275,104),(281,125),(278,135),(270,129),(268,142),(273,160),(269,169),(262,168),(258,154),(252,169),(243,186),(234,194),(228,193),(227,184),(227,152),(216,166),(207,167),(203,160),(206,135),(196,145),(187,146),(181,141),(181,125),(186,112),(175,124),(166,122),(162,114),(166,91),(157,94),(151,87),(151,77),(159,57),(152,61),(149,51),(155,23)], 15, (192,12),
+     protect=[(145,0),(165,0),(165,17),(162,33),(174,46),(173,56),(170,65),(165,78),(161,91),(156,105),(152,116),(145,136)])
+palm("palm-east", (745,0,900,226), [(845,0),(887,0),(894,34),(892,68),(886,81),(880,85),(870,74),(873,96),(868,106),(862,111),(850,104),(855,128),(851,139),(844,140),(837,132),(840,151),(836,165),(830,166),(819,155),(823,172),(821,184),(815,188),(808,179),(809,203),(805,211),(799,210),(790,203),(779,187),(771,167),(765,174),(759,173),(756,160),(757,140),(763,122),(753,129),(748,124),(750,107),(762,79),(755,85),(751,85),(752,75),(771,48),(798,21)], 15, (861,12),
+     protect=[(890,0),(900,0),(900,130),(887,88),(882,76),(889,64),(892,39)])
 west_cloud()
+west_trunk_sky()
 foam("foam-distant", (132,365,893,426), [(142,387),(297,393),(427,396),(538,398),(689,395),(869,372),(876,388),(710,407),(557,413),(390,416),(258,409),(145,407)])
 foam("foam-shore", (166,400,861,468), [(176,427),(296,429),(406,435),(532,441),(670,431),(839,402),(845,420),(680,447),(535,452),(402,449),(288,446),(178,439)])
 

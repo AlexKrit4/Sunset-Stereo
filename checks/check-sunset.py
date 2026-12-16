@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 import sys
+from urllib.parse import urljoin
+from urllib.request import urlopen
 
 import numpy as np
 from PIL import Image, ImageChops
@@ -23,7 +25,7 @@ def book(mode, event):
     raise ValueError(event)
 
 
-def beach_poses(page, viewport):
+def beach_poses(page, viewport, side=None):
     animations = page.evaluate("""() => document.getAnimations()
       .filter(a => a.effect.target.matches('.beach-layer'))
       .map(a => [a.animationName, a.effect.target.classList[1]])""")
@@ -55,6 +57,8 @@ def beach_poses(page, viewport):
     for index in range(max(map(len, fractions.values()))):
         rects = pose(".beach-layer", {name: steps[index] for name, steps in fractions.items()})
         for name, rect in rects.items():
+            if side and not name.startswith(f"palm-{side}"):
+                continue
             boxes.setdefault(name, []).append(rect)
         frames.append(Image.open(BytesIO(page.screenshot(
             path=screens / f"beach-{viewport}-pose-{index}.png", timeout=60000
@@ -90,7 +94,6 @@ def beach_poses(page, viewport):
                          for i, limit in ((2, plate.width), (3, plate.height)))
         if right <= left or bottom <= top:
             continue
-        visible.append(name)
         audit[name] = {
             "plate": edge_jumps(plate_delta, rects[0]),
             "motion": [edge_jumps(delta, rect) for delta, rect in zip(motion_deltas, rects)],
@@ -99,14 +102,44 @@ def beach_poses(page, viewport):
         base_crop = plate.crop(box)
         base_crop.save(screens / f"{viewport}-{name}-plate.png")
         crops = [frame.crop(box) for frame in frames]
+        if viewport == "portrait" and not any(ImageChops.difference(base_crop, crop).getbbox() for crop in crops):
+            continue
         assert any(ImageChops.difference(base_crop, crop).getbbox() for crop in crops), name
         assert any(ImageChops.difference(crops[0], crop).getbbox() for crop in crops[1:]), name
+        visible.append(name)
         for index, crop in enumerate(crops):
             crop.save(screens / f"{viewport}-{name}-pose-{index}.png")
     if viewport == "desktop":
         assert len(visible) == len(animations), visible
+    if side:
+        assert set(visible) == {f"palm-{side}", f"palm-{side}-tip"}, visible
     (screens / f"beach-{viewport}-edge-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
+
+
+def check_frond_strokes(page):
+    assets = page.locator(".beach-art img").evaluate_all("(images) => images.map(image => image.currentSrc)")
+    urls = {url.split("/")[-1].split("?")[0]: url for url in assets}
+
+    def pixels(name, mode):
+        with urlopen(urls[name], timeout=15) as response:
+            return np.asarray(Image.open(BytesIO(response.read())).convert(mode))
+
+    with urlopen(urljoin(urls["beach-plate.webp"], "beach-layers.json?" +
+                         urls["beach-plate.webp"].split("?")[1]), timeout=15) as response:
+        layers = json.load(response)["layers"]
+    plate = pixels("beach-plate.webp", "RGB")
+    for name, rect in layers.items():
+        if not name.startswith("palm-") or len(rect) != 6:
+            continue
+        x, y, width, height, _, pivot_y = rect
+        sprite = pixels(f"{name}.png", "RGBA")
+        below_joint = np.arange(height)[:, None] > pivot_y + 100
+        ink = (sprite[..., 3] > 240) & (sprite[..., :3].max(axis=2) < 75) & below_joint
+        background = plate[y:y + height, x:x + width]
+        retained = ink & (background.max(axis=2) < 80)
+        assert ink.sum() > 100 and not retained.any(), (name, int(ink.sum()), int(retained.sum()))
+        print(f"{name}: {ink.sum()} dark frond pixels checked; 0 retained on the plate below the joint.", flush=True)
 
 
 chrome = os.environ.get("CHROMIUM_EXECUTABLE")
@@ -140,7 +173,9 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 11", timeout=30000)
+    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 15", timeout=30000)
+    assert page.locator('.beach-layer[class*="-joint"]').count() == 4
+    check_frond_strokes(page)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
@@ -196,6 +231,17 @@ with sync_playwright() as pw:
     page.screenshot(path=screens / "beach-portrait-original.png", timeout=60000)
     show_original.evaluate("(style) => style.remove()")
     beach_poses(page, "portrait")
+    for side, edge in (("west", "left"), ("east", "right")):
+        crop_style = page.add_style_tag(content=f"""
+          .beach-art {{ left: auto; right: auto; {edge}: -185px; transform: translateY(-50%); }}
+          html.cartoon-ui {{ background-position: {edge} -185px center; }}
+        """)
+        viewport = f"portrait-{side}"
+        show_original = page.add_style_tag(content=".beach-motion { visibility: hidden !important; }")
+        page.screenshot(path=screens / f"beach-{viewport}-original.png", timeout=60000)
+        show_original.evaluate("(style) => style.remove()")
+        beach_poses(page, viewport, side)
+        crop_style.evaluate("(style) => style.remove()")
     page.set_viewport_size({"width": 1600, "height": 900})
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
     scenery_only.evaluate("(style) => style.remove()")
