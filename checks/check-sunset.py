@@ -29,11 +29,11 @@ def beach_poses(page, viewport, side=None):
     animations = page.evaluate("""() => document.getAnimations()
       .filter(a => a.effect.target.matches('.beach-layer'))
       .map(a => [a.animationName, a.effect.target.classList[1]])""")
-    assert len(animations) == 12, animations
+    assert set(map(tuple, animations)) == {
+        ("beach-sway", "palm-west"), ("beach-sway", "palm-east"), ("beach-glint", "water-glint")
+    }, animations
     fractions = {
         "beach-sway": (0, .39, .57, .16, .79, .275, .68),
-        "beach-cloud": (0, .50, .25, .75, .125, .375, .625),
-        "beach-foam": (0, .30, .71, .89, .15, .50, .80),
         "beach-glint": (0, .35, .65, .89, .175, .50, .77),
     }
 
@@ -117,44 +117,32 @@ def beach_poses(page, viewport, side=None):
             for index, frame in enumerate(frames):
                 frame.crop(corner).save(screens / f"desktop-{corner_side}-corner-pose-{index}.png")
     if side:
-        assert set(visible) == {f"palm-{side}", f"palm-{side}-tip", f"palm-{side}-outer"}, visible
+        assert set(visible) == {f"palm-{side}"}, visible
     (screens / f"beach-{viewport}-edge-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
 
 
-def check_frond_strokes(page):
+def check_crown_assets(page):
     assets = page.locator(".beach-art img").evaluate_all("(images) => images.map(image => image.currentSrc)")
     urls = {url.split("/")[-1].split("?")[0]: url for url in assets}
-
-    def pixels(name, mode):
-        with urlopen(urls[name], timeout=15) as response:
-            return np.asarray(Image.open(BytesIO(response.read())).convert(mode))
 
     with urlopen(urljoin(urls["beach-plate.webp"], "beach-layers.json?" +
                          urls["beach-plate.webp"].split("?")[1]), timeout=15) as response:
         manifest = json.load(response)
-    layers = manifest["layers"]
-    art_width, art_height = manifest["size"]
-    plate = pixels("beach-plate.webp", "RGB")
-    for name, rect in layers.items():
-        if not name.startswith("palm-") or len(rect) != 6:
-            continue
-        x, y, width, height, _, pivot_y = rect
-        sprite = pixels(f"{name}.png", "RGBA")
-        below_joint = np.arange(height)[:, None] > pivot_y + 100
-        ink = (sprite[..., 3] > 240) & (sprite[..., :3].max(axis=2) < 75) & below_joint
-        if name.endswith("-outer"):
-            # The roof has its own dark strokes where it passes behind the leaves.
-            ref_x = (x + np.arange(width)) * 1024 / art_width
-            ref_y = (y + np.arange(height))[:, None] * 578 / art_height
-            if name == "palm-west-outer":
-                ink &= (ref_y < 75.5 + (ref_x - 13) * .455) | (ref_x >= 107)
-            else:
-                ink &= (ref_y < 111 - (ref_x - 1021) * .46) | (ref_x <= 951)
-        background = plate[y:y + height, x:x + width]
-        retained = ink & (background.max(axis=2) < 80)
-        assert ink.sum() > 100 and not retained.any(), (name, int(ink.sum()), int(retained.sum()))
-        print(f"{name}: {ink.sum()} dark frond pixels checked; 0 retained on the plate below the joint.", flush=True)
+    for side in ("west", "east"):
+        crown = f"palm-{side}"
+        x, y, _, _, px, py = manifest["layers"][crown]
+        assert (x + px < manifest["size"][0] / 2) == (side == "west")
+        assert y + py <= 0
+        for name in (crown, f"{crown}-joint"):
+            with urlopen(urls[f"{name}.png"], timeout=15) as response:
+                sprite = Image.open(BytesIO(response.read())).convert("RGBA")
+            assert sprite.size == tuple(manifest["layers"][name][2:4]), name
+            assert sprite.getchannel("A").getextrema() == (0, 255), name
+            contrast = Image.new("RGBA", sprite.size, "#ffe85e")
+            contrast.alpha_composite(sprite)
+            contrast.convert("RGB").save(screens / f"isolated-{name}.png")
+    print("Generated palm crowns and separate trunk caps loaded with transparent mattes.", flush=True)
 
 
 chrome = os.environ.get("CHROMIUM_EXECUTABLE")
@@ -190,9 +178,9 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 17", timeout=30000)
-    assert page.locator('.beach-layer[class*="-joint"]').count() == 4
-    check_frond_strokes(page)
+    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 6", timeout=30000)
+    assert page.locator('.beach-layer[class*="-joint"]').count() == 2
+    check_crown_assets(page)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
@@ -226,12 +214,14 @@ with sync_playwright() as pw:
     original = page.screenshot(path=screens / "beach-original.png")
     Image.open(BytesIO(original)).save(screens / "beach-desktop-original.png")
     page.emulate_media(reduced_motion="no-preference")
-    assert rest != original
+    rest_pixels = np.asarray(Image.open(BytesIO(rest)).convert("RGB"), dtype=np.int16)
+    still_pixels = np.asarray(Image.open(BytesIO(original)).convert("RGB"), dtype=np.int16)
+    assert np.abs(rest_pixels - still_pixels).mean() < 2
     for region, clip in clips.items():
         page.screenshot(path=screens / f"beach-{region}-rest.png", clip=clip)
     assert page.evaluate("""() => {
       const animations = document.getAnimations().filter(a => a.effect.target.matches('.beach-layer'));
-      return animations.length === 12 && animations.every(a => {
+      return animations.length === 3 && animations.every(a => {
         a.pause();
         const { delay, duration } = a.effect.getTiming();
         a.currentTime = delay;
@@ -262,7 +252,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 1600, "height": 900})
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
     scenery_only.evaluate("(style) => style.remove()")
-    print("Beach PNG layers loaded and animate independently; reduced motion shows the original.", flush=True)
+    print("Generated crowns and water glint animate independently; reduced motion shows the matching still.", flush=True)
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 

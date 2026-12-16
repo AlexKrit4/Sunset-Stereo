@@ -4,7 +4,7 @@ scene.className = 'beach-motion';
 scene.setAttribute('aria-hidden', 'true');
 let requested = false;
 
-const asset = name => new URL(`./${name}?v=8`, import.meta.url);
+const asset = name => new URL(`./${name}?v=9`, import.meta.url);
 
 function image(name, className) {
   const sprite = new Image();
