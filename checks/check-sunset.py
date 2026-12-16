@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import sys
 
+import numpy as np
 from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
@@ -28,10 +29,10 @@ def beach_poses(page, viewport):
       .map(a => [a.animationName, a.effect.target.classList[1]])""")
     assert len(animations) == 10, animations
     fractions = {
-        "beach-sway": (0, .39, .57),
-        "beach-cloud": (0, .50),
-        "beach-foam": (0, .30, .71, .89),
-        "beach-glint": (0, .35, .65, .89),
+        "beach-sway": (0, .39, .57, .16, .79, .275, .68),
+        "beach-cloud": (0, .50, .25, .75, .125, .375, .625),
+        "beach-foam": (0, .30, .71, .89, .15, .50, .80),
+        "beach-glint": (0, .35, .65, .89, .175, .50, .77),
     }
 
     def pose(selector, fractions):
@@ -51,8 +52,8 @@ def beach_poses(page, viewport):
 
     frames = []
     boxes = {}
-    for index in range(4):
-        rects = pose(".beach-layer", {name: steps[min(index, len(steps) - 1)] for name, steps in fractions.items()})
+    for index in range(max(map(len, fractions.values()))):
+        rects = pose(".beach-layer", {name: steps[index] for name, steps in fractions.items()})
         for name, rect in rects.items():
             boxes.setdefault(name, []).append(rect)
         frames.append(Image.open(BytesIO(page.screenshot(
@@ -61,7 +62,28 @@ def beach_poses(page, viewport):
     style = page.add_style_tag(content=".beach-layer { visibility: hidden !important; }")
     plate = Image.open(BytesIO(page.screenshot(path=screens / f"beach-{viewport}-plate.png"))).convert("RGB")
     style.evaluate("(style) => style.remove()")
+    reference = Image.open(screens / f"beach-{viewport}-original.png").convert("RGB")
+    fixed = np.asarray(plate, dtype=np.int16)
+    plate_delta = fixed - np.asarray(reference, dtype=np.int16)
+    motion_deltas = [np.asarray(frame, dtype=np.int16) - fixed for frame in frames]
+
+    def edge_jumps(delta, rect):
+        left, top, right, bottom = map(round, rect)
+        scores = {}
+        for side, at, start, end, plane in (
+            ("left", left, top, bottom, delta), ("right", right, top, bottom, delta),
+            ("top", top, left, right, delta.transpose(1, 0, 2)),
+            ("bottom", bottom, left, right, delta.transpose(1, 0, 2)),
+        ):
+            strip = plane[max(start, 0):min(end, plane.shape[0]), max(at - 4, 0):at + 5]
+            if strip.shape[0] < 8 or strip.shape[1] < 9:
+                continue
+            gradient = np.abs(strip[:, 5:9].mean(axis=1) - strip[:, :4].mean(axis=1)).max(axis=1)
+            scores[side] = round(float(np.percentile(gradient, 75)), 1)
+        return scores
+
     visible = []
+    audit = {}
     for name, rects in boxes.items():
         left, top = (max(0, int(min(rect[i] for rect in rects)) - 12) for i in (0, 1))
         right, bottom = (min(limit, int(max(rect[i] for rect in rects)) + 12)
@@ -69,6 +91,10 @@ def beach_poses(page, viewport):
         if right <= left or bottom <= top:
             continue
         visible.append(name)
+        audit[name] = {
+            "plate": edge_jumps(plate_delta, rects[0]),
+            "motion": [edge_jumps(delta, rect) for delta, rect in zip(motion_deltas, rects)],
+        }
         box = (left, top, right, bottom)
         base_crop = plate.crop(box)
         base_crop.save(screens / f"{viewport}-{name}-plate.png")
@@ -79,6 +105,7 @@ def beach_poses(page, viewport):
             crop.save(screens / f"{viewport}-{name}-pose-{index}.png")
     if viewport == "desktop":
         assert len(visible) == len(animations), visible
+    (screens / f"beach-{viewport}-edge-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
 
 
@@ -145,6 +172,7 @@ with sync_playwright() as pw:
     page.emulate_media(reduced_motion="reduce")
     assert not page.locator(".beach-art").is_visible()
     original = page.screenshot(path=screens / "beach-original.png")
+    Image.open(BytesIO(original)).save(screens / "beach-desktop-original.png")
     page.emulate_media(reduced_motion="no-preference")
     assert rest != original
     for region, clip in clips.items():
@@ -164,6 +192,9 @@ with sync_playwright() as pw:
         page.screenshot(path=screens / f"beach-{region}-moving.png", clip=clip)
     beach_poses(page, "desktop")
     page.set_viewport_size({"width": 390, "height": 844})
+    page.emulate_media(reduced_motion="reduce")
+    page.screenshot(path=screens / "beach-portrait-original.png")
+    page.emulate_media(reduced_motion="no-preference")
     beach_poses(page, "portrait")
     page.set_viewport_size({"width": 1600, "height": 900})
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")

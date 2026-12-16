@@ -91,6 +91,38 @@ def cloud(name, box, outline, protect=None):
     save(name, roi, alpha, rgb)
 
 
+def west_cloud():
+    roi = bounds(239, 96, 477, 198)
+    area = region(roi)
+    pixels = plate[area].astype(float)
+    outline = [(259,137),(272,126),(286,119),(303,115),(318,116),
+               (329,126),(337,133),(350,134),(365,138),(378,145),
+               (396,149),(420,156),(455,165),(463,172),(433,175),
+               (393,171),(352,165),(304,161),(264,155),(252,150)]
+    guide = polygon(roi, outline)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (29, 29))
+    search = cv2.dilate(guide, kernel).astype(bool)
+    other_art = polygon(roi, [(239,96),(272,96),(269,119),(259,147),(249,166),(239,174)])
+    other_art |= polygon(roi, [(239,188),(265,184),(292,189),(310,198),(239,198)])
+    sky = sky_fit(pixels, search | (other_art > 0))
+    delta = gaussian_filter(pixels - sky, (.9, .9, 0))
+    # Cloud pigments are warmer or pinker than the clear sky; dark palm
+    # outlines and cooler gradients do not belong in the moving matte.
+    pigment = np.maximum(delta[..., 1] - 2, delta[..., 2] * .62 + delta[..., 0] * .38 - 7)
+    x = np.arange(roi[0], roi[2])[None, :] / sx
+    away_from_palm = np.clip((x - 253) / 17, 0, 1)
+    palm_shade = np.maximum(away_from_palm, np.clip((delta[..., 0] + 14) / 12, 0, 1))
+    strength = np.maximum(pigment, 0) * palm_shade * search
+    fill = cv2.dilate((strength > 5).astype(np.uint8), kernel).astype(bool)
+    fill = gaussian_filter(fill.astype(float), 5) * palm_shade
+    plate[area] = np.uint8(np.rint(pixels - (pixels - sky) * fill[..., None]))
+
+    alpha = np.clip((strength - 6) / 35, 0, 1)
+    alpha = cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+    rgb = sky + (pixels - sky) / np.maximum(alpha[..., None], .01)
+    save("cloud-west", roi, alpha, rgb)
+
+
 def palm(name, box, outline, anchor, pivot, reach=77):
     roi = bounds(*box)
     area = region(roi)
@@ -149,7 +181,7 @@ palm("palm-west", (148,17,297,215), [(167,23),(229,22),(251,54),(275,97),(274,11
 palm("palm-east", (744,25,895,224), [(842,28),(881,31),(886,59),(877,77),(863,89),(857,103),(847,104),(844,121),(836,128),(836,148),(831,156),(816,145),(817,176),(812,200),(807,210),(795,203),(782,185),(773,159),(765,151),(768,131),(758,128),(760,109),(765,90),(754,89),(765,72),(782,59),(807,45)], 40, (847,51))
 palm("palm-west-tip", (271,4,376,126), [(294,8),(317,6),(337,20),(346,33),(336,31),(352,54),(360,75),(366,111),(359,116),(343,106),(324,85),(313,77),(301,65),(286,57),(279,45)], 18, (316,32), 35)
 palm("palm-east-tip", (649,3,752,111), [(708,8),(747,6),(745,33),(730,56),(711,76),(700,79),(700,67),(674,90),(667,91),(664,83),(670,61),(681,43),(678,39),(688,23)], 18, (718,29), 41)
-cloud("cloud-west", (246,111,466,194), [(250,141),(267,127),(280,121),(293,118),(313,116),(329,131),(348,138),(373,146),(398,151),(454,171),(424,185),(316,175),(250,163)])
+west_cloud()
 foam("foam-distant", (132,365,893,426), [(142,387),(297,393),(427,396),(538,398),(689,395),(869,372),(876,388),(710,407),(557,413),(390,416),(258,409),(145,407)])
 foam("foam-shore", (166,400,861,468), [(176,427),(296,429),(406,435),(532,441),(670,431),(839,402),(845,420),(680,447),(535,452),(402,449),(288,446),(178,439)])
 
