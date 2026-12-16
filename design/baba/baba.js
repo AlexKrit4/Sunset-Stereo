@@ -91,7 +91,7 @@ function lockViewport() {
     let w = x1 - x0, h = y1 - y0;
     const cx = idleBounds.x + idleBounds.width / 2;
     const cy = idleBounds.y + idleBounds.height / 2;
-    w = Math.max(idleBounds.width * 2.15, w);
+    w = Math.max(idleBounds.width * 2.36, w * 1.08);
     h = Math.max(idleBounds.height * 2.2, h);
     x0 = cx - w / 2; y0 = cy - h / 2;
     const vp = {
@@ -101,6 +101,7 @@ function lockViewport() {
     };
     player.previousViewport = vp;
     player.currentViewport = vp;
+    player.animationState.setAnimation(0, IDLE, true);
   } catch (e) {}
 }
 
