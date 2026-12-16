@@ -193,8 +193,20 @@ html.cartoon-ui .spin-win .ways{font:700 17px StereoUI,Arial,sans-serif;color:#f
 html.cartoon-ui :is(.bigwin,.maxwin){background:radial-gradient(ellipse at center,#a55c8755,#241334ee 78%);backdrop-filter:blur(4px)}
 html.cartoon-ui :is(.bigwin,.maxwin) .title{font-family:Racing,Arial,sans-serif;color:#ffd581;letter-spacing:1px;text-shadow:0 4px #a8476c,0 8px #271431}
 html.cartoon-ui :is(.bigwin,.maxwin) .amount{font-family:Racing,Arial,sans-serif;font-weight:400;color:#fff1b2;text-shadow:0 5px #9d456b,0 9px #291632}
-.bigwin .stereo-coins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.bigwin .stereo-coins ~ :is(.titles,.amount){position:relative}
+.bigwin[data-bigwin="1"]{--win-scale:1.06;isolation:isolate}
+.bigwin[data-bigwin="1"][data-bigwin-left="SUPER"]{--win-scale:1.10}
+.bigwin[data-bigwin="1"][data-bigwin-left="MEGA"]{--win-scale:1.14}
+.bigwin[data-bigwin="1"][data-bigwin-left="EPIC"]{--win-scale:1.18}
+.bigwin[data-bigwin="1"][data-bigwin-left="SUNSET"]{--win-scale:1.22}
+.bigwin .stereo-coins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.bigwin[data-bigwin="1"] :is(.titles,.amount){position:relative;z-index:1}
+.bigwin[data-bigwin="1"] .titles{font-size:clamp(29px,calc(6.35vw * var(--win-scale)),calc(72px * var(--win-scale)))}
+.bigwin[data-bigwin="1"] .amount{font-size:clamp(48px,calc(10.5vw * var(--win-scale)),calc(108px * var(--win-scale)))}
+html.cartoon-ui .bigwin[data-bigwin="1"] :is(.title,.amount){
+  -webkit-text-stroke:.065em #3a183c;
+  paint-order:stroke fill;
+  text-shadow:0 .055em #9d456b,0 .11em #291632,0 0 .32em #ffb67eb5,0 .16em .36em #160820;
+}
 html.cartoon-ui .bonus-scene{background:radial-gradient(ellipse,#8b4772,#35213e 75%);font-family:StereoUI,Arial,sans-serif}
 html.cartoon-ui .bonus-scene__content{max-width:min(680px,95vw)}
 html.cartoon-ui .bonus-scene__title{font-family:Racing,Arial,sans-serif;color:#ffe1a0;text-shadow:0 4px #9a4267,0 7px #25162f}
@@ -202,7 +214,18 @@ html.cartoon-ui .bonus-scene__value{font-family:Racing,Arial,sans-serif;font-wei
 html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16px;background:linear-gradient(#b9ffce,#6dd3b5);color:#244a50;box-shadow:inset 0 3px #eaffdb,0 5px #213f49;font-family:StereoUI,Arial,sans-serif}
 
 .cartoon-ambience,.cartoon-effects,.beach-motion{position:fixed;inset:0;overflow:hidden;pointer-events:none;contain:strict}
-.beach-motion{display:block;width:100%;height:100%}
+.beach-art{position:absolute;left:50%;top:50%;width:max(100%,calc(100dvh * var(--art-ratio)));aspect-ratio:var(--art-ratio);transform:translate(-50%,-50%)}
+.beach-plate,.beach-layer{position:absolute;display:block;max-width:none}
+.beach-plate{inset:0;width:100%;height:100%}
+.palm-west{animation:beach-sway 7s ease-in-out infinite;--sway:1.25deg}
+.palm-east{animation:beach-sway 8.5s ease-in-out infinite;--sway:-1.15deg}
+.cloud-west{animation:beach-cloud 33s ease-in-out infinite;--drift:5%}
+.cloud-east{animation:beach-cloud 41s ease-in-out infinite;--drift:-5%}
+.foam-distant{animation:beach-foam 6s ease-in-out infinite;--surge:3%;--slide:-.45%}
+.foam-shore{animation:beach-foam 7.5s ease-in-out infinite;--surge:6%;--slide:.55%}
+@keyframes beach-sway{25%{transform:rotate(var(--sway))}75%{transform:rotate(calc(-1 * var(--sway)))}}
+@keyframes beach-cloud{50%{transform:translateX(var(--drift))}}
+@keyframes beach-foam{0%,100%{opacity:0;transform:translate(0,-4%)}45%{opacity:.85}85%{opacity:0;transform:translate(var(--slide),var(--surge))}}
 @media (prefers-reduced-motion:reduce){.beach-motion{display:none}}
 .cartoon-ambience{z-index:0}
 .cartoon-effects{z-index:125}

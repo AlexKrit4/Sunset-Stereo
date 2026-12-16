@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelector('canvas.beach-motion')?.width === innerWidth", timeout=30000)
+    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 7", timeout=30000)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
@@ -73,18 +73,35 @@ with sync_playwright() as pw:
     }""")
     print("Spine hair mesh follows the head; hair roots have no independent animation tracks.", flush=True)
     clips = {
-        "palm": {"x": 275, "y": 10, "width": 175, "height": 140},
-        "cloud": {"x": 1150, "y": 115, "width": 125, "height": 130},
-        "surf": {"x": 1290, "y": 558, "width": 130, "height": 181},
+        "palm": {"x": 253, "y": 65, "width": 182, "height": 245},
+        "cloud": {"x": 834, "y": 157, "width": 346, "height": 101},
+        "surf": {"x": 848, "y": 612, "width": 420, "height": 100},
     }
-    first_frames = {}
+    scenery_only = page.add_style_tag(content="#app, .cartoon-ambience, #baba { visibility: hidden !important; }")
+    page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => { a.pause(); a.currentTime = 0; })")
+    rest = page.screenshot(path=screens / "beach-rest.png")
+    page.emulate_media(reduced_motion="reduce")
+    assert not page.locator(".beach-art").is_visible()
+    original = page.screenshot(path=screens / "beach-original.png")
+    page.emulate_media(reduced_motion="no-preference")
+    assert rest != original
     for region, clip in clips.items():
-        first_frames[region] = page.screenshot(path=screens / f"beach-{region}-a.png", clip=clip)
-    page.wait_for_timeout(1550)
+        page.screenshot(path=screens / f"beach-{region}-rest.png", clip=clip)
+    assert page.evaluate("""() => {
+      const animations = document.getAnimations().filter(a => a.effect.target.matches('.beach-layer'));
+      return animations.length === 6 && animations.every(a => {
+        a.pause();
+        a.currentTime = 0;
+        const before = getComputedStyle(a.effect.target).transform;
+        a.currentTime = a.effect.getTiming().duration * .35;
+        return before !== getComputedStyle(a.effect.target).transform;
+      });
+    }""")
     for region, clip in clips.items():
-        second = page.screenshot(path=screens / f"beach-{region}-b.png", clip=clip)
-        assert first_frames[region] != second, region
-    print("Beach palm, clouds and surf changed across animation frames.", flush=True)
+        page.screenshot(path=screens / f"beach-{region}-moving.png", clip=clip)
+    page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
+    scenery_only.evaluate("(style) => style.remove()")
+    print("Beach PNG layers loaded and animate independently; reduced motion shows the original.", flush=True)
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 
@@ -97,11 +114,20 @@ with sync_playwright() as pw:
     page.wait_for_timeout(900)
     assert canvas.evaluate("(c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v,i) => i % 4 === 3 && v > 0)")
     page.screenshot(path=screens / "sunset-big-win.png")
+    text_styles = """win => ['.titles', '.amount'].map(selector => {
+      const text = getComputedStyle(win.querySelector(selector));
+      const coins = getComputedStyle(win.querySelector('.stereo-coins'));
+      return [Number.parseFloat(text.fontSize), Number(text.zIndex) > Number(coins.zIndex)];
+    })"""
+    previous = big.evaluate(text_styles)
     print("Native replay: BIG triggers cheer and draws spinning coins.", flush=True)
 
     for name in ("SUPER", "MEGA", "EPIC", "SUNSET"):
         page.wait_for_function("name => document.querySelector('[data-bigwin-left]')?.dataset.bigwinLeft === name", arg=name)
         assert canvas.count() == 1
+        current = big.evaluate(text_styles)
+        assert all(size > prev_size and above for (size, above), (prev_size, _) in zip(current, previous)), current
+        previous = current
         print(f"Native replay: {name} keeps the fountain active.", flush=True)
         if name != "SUNSET":
             page.wait_for_timeout(1100)
