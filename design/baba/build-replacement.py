@@ -87,13 +87,16 @@ far = cut_arm(-1, 266, 429,
      (365, 417), (383, 421), (399, 421), (410, 423), (418, 425), (428, 435)],
     (297, 400), (265, 411), (201, 128, 87))
 
-suit_edge = outline([(260, 396), (266, 396), (277, 392), (284, 390.5),
-                     (292, 393.5), (298, 396), (301, 395.5), (305, 392.5),
-                     (313, 390), (320, 387)], yy) - xx
-suit_band = np.clip((yy - 260) / 6, 0, 1) * np.clip((320 - yy) / 7, 0, 1)
-suit_paint = (np.clip((suit_edge + .5) * scale + .5, 0, 1) *
-              np.clip((9 - suit_edge) / 2, 0, 1) * suit_band)
-suit_fill = np.clip((suit_edge - 3.7) * scale + .5, 0, 1)
+suit_edge = outline([(260, 401), (265, 399), (274, 396), (283, 393.5),
+                     (292, 396), (299, 398), (304, 397), (311, 393),
+                     (320, 389), (327, 385)], yy) - xx
+suit_matte = np.clip(suit_edge * scale + .5, 0, 1)
+suit_blend = np.clip((yy - 260) / 4, 0, 1) * np.clip((303 - yy) / 6, 0, 1)
+body[:] = (body * (1 - suit_blend + suit_blend * suit_matte)[..., None]).round()
+suit_band = np.clip((yy - 260) / 4, 0, 1) * np.clip((327 - yy) / 7, 0, 1)
+suit_paint = (np.clip(suit_edge * scale + .5, 0, 1) *
+              np.clip((16 - suit_edge) / 3, 0, 1) * suit_band)
+suit_fill = np.clip((suit_edge - 4.5) * scale + .5, 0, 1)
 suit_ink = 16 + suit_fill[..., None] * (np.array((197, 34, 37)) - 16)
 body[..., :3] = (body[..., :3] * (1 - suit_paint[..., None]) +
                  suit_ink * suit_paint[..., None] * (body[..., 3, None] / 255)).round()
@@ -241,7 +244,7 @@ rig["animations"]["animation"]["bones"]["hips"]["translate"] = [
 width = sum(sprite.width + 2 for _, sprite in sprites)
 height = max(sprite.height for _, sprite in sprites)
 atlas = Image.new("RGBA", (width, height))
-layout = [f"stereo-girl-v5.png\nsize: {width}, {height}\nformat: RGBA8888\n"
+layout = [f"stereo-girl-v6.png\nsize: {width}, {height}\nformat: RGBA8888\n"
           "filter: Linear,Linear\nrepeat: none\n"]
 x = 0
 for part, sprite in sprites:
@@ -250,6 +253,6 @@ for part, sprite in sprites:
     layout.append(f"{part}\n  rotate: false\n  xy: {x}, 0\n  size: {size}\n"
                   f"  orig: {size}\n  offset: 0, 0\n  index: -1\n")
     x += sprite.width + 2
-atlas.save(directory / "stereo-girl-v5.png", optimize=True)
-(directory / "stereo-girl-v5.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
-(directory / "stereo-girl-v5.atlas").write_text("".join(layout))
+atlas.save(directory / "stereo-girl-v6.png", optimize=True)
+(directory / "stereo-girl-v6.json").write_text(json.dumps(rig, separators=(",", ":")) + "\n")
+(directory / "stereo-girl-v6.atlas").write_text("".join(layout))
