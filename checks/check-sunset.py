@@ -25,6 +25,22 @@ screens.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=chrome, args=["--no-sandbox", "--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 1600, "height": 900})
+    page.add_init_script("""(() => {
+      const { clearRect, drawImage } = CanvasRenderingContext2D.prototype;
+      window.coinPeaks = {};
+      let coins = 0;
+      CanvasRenderingContext2D.prototype.clearRect = function (...args) {
+        if (this.canvas.classList.contains('stereo-coins')) coins = 0;
+        return clearRect.apply(this, args);
+      };
+      CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+        if (this.canvas.classList.contains('stereo-coins')) {
+          const stage = this.canvas.parentElement.dataset.bigwinLeft;
+          window.coinPeaks[stage] = Math.max(++coins, window.coinPeaks[stage] || 0);
+        }
+        return drawImage.apply(this, args);
+      };
+    })()""")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
@@ -35,10 +51,40 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelector('.beach-art img:last-child')", timeout=30000)
+    page.wait_for_function("window.__baba && document.querySelector('canvas.beach-motion')?.width === innerWidth", timeout=30000)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
-    assert page.evaluate("document.querySelector('.frond-west').getAnimations().length === 1")
-    assert page.evaluate("document.querySelector('.cloud-east').getAnimations().length === 1")
+    assert page.evaluate("""() => {
+      const { skeleton } = window.__baba.player;
+      const hair = skeleton.findBone('hair');
+      const head = skeleton.findBone('head');
+      const anchored = ['hair', 'bone30', 'bone31', 'bone38', 'bone39']
+        .map(name => skeleton.findBone(name).data.index);
+      const meshBones = skeleton.findSlot('Hair').getAttachment().bones;
+      for (let i = 0; i < meshBones.length;) {
+        const count = meshBones[i++];
+        for (let end = i + count; i < end; i++) {
+          let bone = skeleton.bones[meshBones[i]];
+          while (bone && bone !== hair) bone = bone.parent;
+          if (bone !== hair) return false;
+        }
+      }
+      return hair.parent.parent === head &&
+        skeleton.data.animations.every(clip => !clip.timelines.some(track => anchored.includes(track.boneIndex)));
+    }""")
+    print("Spine hair mesh follows the head; hair roots have no independent animation tracks.", flush=True)
+    clips = {
+        "palm": {"x": 275, "y": 10, "width": 175, "height": 140},
+        "cloud": {"x": 1150, "y": 115, "width": 125, "height": 130},
+        "surf": {"x": 1290, "y": 558, "width": 130, "height": 181},
+    }
+    first_frames = {}
+    for region, clip in clips.items():
+        first_frames[region] = page.screenshot(path=screens / f"beach-{region}-a.png", clip=clip)
+    page.wait_for_timeout(1550)
+    for region, clip in clips.items():
+        second = page.screenshot(path=screens / f"beach-{region}-b.png", clip=clip)
+        assert first_frames[region] != second, region
+    print("Beach palm, clouds and surf changed across animation frames.", flush=True)
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 
@@ -57,8 +103,15 @@ with sync_playwright() as pw:
         page.wait_for_function("name => document.querySelector('[data-bigwin-left]')?.dataset.bigwinLeft === name", arg=name)
         assert canvas.count() == 1
         print(f"Native replay: {name} keeps the fountain active.", flush=True)
-    page.wait_for_timeout(950)
+        if name != "SUNSET":
+            page.wait_for_timeout(1100)
+            page.screenshot(path=screens / f"sunset-{name.lower()}-win.png")
+    page.wait_for_timeout(2900)
     page.screenshot(path=screens / "sunset-final-stage.png")
+    peaks = page.evaluate("['BIG', 'SUPER', 'MEGA', 'EPIC', 'SUNSET'].map(stage => window.coinPeaks[stage])")
+    assert all(isinstance(peak, int) for peak in peaks) and all(a < b for a, b in zip(peaks, peaks[1:])), peaks
+    assert peaks[-1] >= 100 and peaks[-1] <= 240, peaks
+    print("Peak coins drawn per frame (BIG → SUNSET):", peaks, flush=True)
     big.click()
     big.wait_for(state="detached", timeout=15000)
     assert canvas.count() == 0

@@ -202,19 +202,7 @@ html.cartoon-ui .bonus-scene__value{font-family:Racing,Arial,sans-serif;font-wei
 html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16px;background:linear-gradient(#b9ffce,#6dd3b5);color:#244a50;box-shadow:inset 0 3px #eaffdb,0 5px #213f49;font-family:StereoUI,Arial,sans-serif}
 
 .cartoon-ambience,.cartoon-effects,.beach-motion{position:fixed;inset:0;overflow:hidden;pointer-events:none;contain:strict}
-.beach-art{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 1.77119));height:max(100vh,calc(100vw / 1.77119));transform:translate(-50%,-50%)}
-.beach-art img{position:absolute;display:block}
-.beach-art > .beach-motion{width:100%;height:100%}
-.cloud-west{left:25.7324%;top:19.8962%;width:16.3086%;animation:stereo-cloud-west 38s ease-in-out infinite}
-.cloud-east{left:53.0762%;top:18.6851%;width:20.5566%;animation:stereo-cloud-east 47s ease-in-out infinite}
-.cloud-edge-west{left:13.0859%;top:28.7197%;width:9.668%;animation:stereo-cloud-west 33s -7s ease-in-out infinite}
-.cloud-edge-east{left:78.7109%;top:25.0865%;width:11.4258%;animation:stereo-cloud-east 43s -9s ease-in-out infinite}
-.frond-west{left:16.0645%;top:4.4118%;width:10.9375%;transform-origin:25% 0;animation:stereo-frond 5.9s ease-in-out infinite}
-.frond-east{left:74.8047%;top:8.045%;width:13.2324%;transform-origin:85% 0;animation:stereo-frond 7.1s -2.2s ease-in-out infinite reverse}
-@keyframes stereo-cloud-west{50%{transform:translate(9%,1%)}}
-@keyframes stereo-cloud-east{50%{transform:translate(8%,-2%)}}
-@keyframes stereo-frond{25%{transform:rotate(2.1deg) skewX(-.65deg)}75%{transform:rotate(-1.65deg) skewX(.55deg)}}
-html[data-page-hidden="true"] .beach-art img{animation-play-state:paused}
+.beach-motion{display:block;width:100%;height:100%}
 @media (prefers-reduced-motion:reduce){.beach-motion{display:none}}
 .cartoon-ambience{z-index:0}
 .cartoon-effects{z-index:125}

@@ -1,4 +1,22 @@
 const stages = ['BIG', 'SUPER', 'MEGA', 'EPIC', 'SUNSET'];
+const desktop = [
+  { burst: 12, stream: 5, interval: 600 },
+  { burst: 26, stream: 10, interval: 520 },
+  { burst: 52, stream: 19, interval: 450 },
+  { burst: 96, stream: 32, interval: 390 },
+  { burst: 156, stream: 48, interval: 320 },
+];
+const mobile = [
+  { burst: 8, stream: 3, interval: 600 },
+  { burst: 17, stream: 6, interval: 520 },
+  { burst: 31, stream: 10, interval: 450 },
+  { burst: 52, stream: 16, interval: 390 },
+  { burst: 78, stream: 24, interval: 320 },
+];
+const DESKTOP_LIMIT = 240;
+const MOBILE_LIMIT = 112;
+const desktopStageLimits = [22, 48, 88, 132, 220];
+const mobileStageLimits = [14, 28, 45, 66, 92];
 const tile = 96;
 const frames = 24;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,14 +32,16 @@ export function coinFountain(schedule) {
   let context;
   let width = 0;
   let height = 0;
+  let dpr = 1;
   let compact = false;
-  const coins = [];
+  const coins = Array.from({ length: DESKTOP_LIMIT }, () => ({}));
+  let count = 0;
 
   function reset() {
     cancelAnimationFrame(raf);
     raf = 0;
     phase = -1;
-    coins.length = 0;
+    count = 0;
     canvas?.remove();
     scene = canvas = context = null;
   }
@@ -31,30 +51,31 @@ export function coinFountain(schedule) {
     width = scene.clientWidth;
     height = scene.clientHeight;
     compact = width < 680;
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    count = Math.min(count, compact ? MOBILE_LIMIT : DESKTOP_LIMIT);
+    dpr = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function toss(count, now) {
-    const limit = compact ? 38 : 70;
-    for (let i = 0; i < count && coins.length < limit; i++) {
+  function toss(amount, now, finale = false) {
+    const level = Math.min(phase, stages.length - 1);
+    const limit = finale ? (compact ? MOBILE_LIMIT : DESKTOP_LIMIT)
+      : (compact ? mobileStageLimits : desktopStageLimits)[level];
+    for (let i = 0; i < amount && count < limit; i++) {
+      const coin = coins[count++];
       const depth = Math.random();
-      const right = Math.random() > .5;
-      const spread = (right ? 1 : -1) * (.07 + Math.random() * .23);
-      coins.push({
-        time: now + Math.random() * 330,
-        x: (right ? .60 : .40) + (Math.random() - .5) * .18,
-        vx: spread,
-        vy: 1.02 + Math.random() * .91 + phase * .045,
-        size: (compact ? 20 : 29) + depth * (compact ? 27 : 36),
-        opacity: .58 + depth * .42,
-        spin: (21 + Math.random() * 30) * (right ? 1 : -1),
-        frame: Math.random() * frames,
-        tilt: (Math.random() - .5) * 1.5,
-        roll: (Math.random() - .5) * 3,
-      });
+      const direction = Math.random() > .5 ? 1 : -1;
+      coin.time = now + Math.random() * (330 + level * 45);
+      coin.x = .5 + (Math.random() - .5) * (.34 + level * .13);
+      coin.vx = direction * (.065 + Math.random() * .23);
+      coin.vy = 1.02 + Math.random() * (.89 + level * .055) + level * .06;
+      coin.size = (compact ? 17 : 26) + depth * (compact ? 23 : 36);
+      coin.opacity = .58 + depth * .42;
+      coin.spin = (21 + Math.random() * 30) * direction;
+      coin.frame = Math.random() * frames;
+      coin.tilt = (Math.random() - .5) * 1.5;
+      coin.roll = (Math.random() - .5) * 3;
     }
   }
 
@@ -64,31 +85,35 @@ export function coinFountain(schedule) {
       reset();
       return;
     }
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, width, height);
     if (phase >= 0 && phase < stages.length && now >= next) {
-      toss((compact ? 4 : 7) + phase, now);
-      next = now + 590 - phase * 55;
+      const { stream, interval } = (compact ? mobile : desktop)[phase];
+      toss(stream, now);
+      next = now + interval;
     }
-    for (let i = coins.length - 1; i >= 0; i--) {
+    for (let i = count - 1; i >= 0; i--) {
       const coin = coins[i];
       const t = (now - coin.time) / 1000;
       if (t < 0) continue;
       const y = 1.06 - coin.vy * t + .93 * t * t;
       if (t > .25 && y > 1.13) {
-        coins.splice(i, 1);
+        coins[i] = coins[--count];
+        coins[count] = coin;
         continue;
       }
       const x = coin.x + coin.vx * t;
+      if (x * width < -coin.size || x * width > width + coin.size || y * height < -coin.size || y * height > height + coin.size) continue;
       const frame = ((Math.floor(coin.frame + t * coin.spin) % frames) + frames) % frames;
-      context.save();
-      context.translate(x * width, y * height);
-      context.rotate(coin.tilt + coin.roll * t);
+      const angle = coin.tilt + coin.roll * t;
+      const cos = Math.cos(angle) * dpr;
+      const sin = Math.sin(angle) * dpr;
+      context.setTransform(cos, sin, -sin, cos, x * width * dpr, y * height * dpr);
       context.globalAlpha = coin.opacity;
       context.drawImage(atlas, frame % 6 * tile, Math.floor(frame / 6) * tile, tile, tile,
         -coin.size / 2, -coin.size / 2, coin.size, coin.size);
-      context.restore();
     }
-    if (coins.length || phase < stages.length) raf = requestAnimationFrame(draw);
+    if (count || phase < stages.length) raf = requestAnimationFrame(draw);
   }
 
   function update(dialog) {
@@ -112,8 +137,13 @@ export function coinFountain(schedule) {
     }
     phase = stage;
     const now = performance.now();
-    toss((compact ? 11 : 17) + phase * 3, now);
-    next = now + 720;
+    const settings = (compact ? mobile : desktop)[stage];
+    if (settings) {
+      toss(settings.burst, now);
+      next = now + settings.interval;
+    } else {
+      toss(compact ? 24 : 44, now, true);
+    }
     if (!raf) raf = requestAnimationFrame(draw);
   }
 

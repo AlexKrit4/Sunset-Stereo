@@ -5,9 +5,9 @@ Apply `index.html` and the runtime files under `design/` to the existing
 `sunset-stereo-redesign` static distribution. Keep its `assets/`, `vps/`,
 Spine player and atlas/texture, fonts and other design assets in place.
 
-- **Beach:** `design/cartoon/build-beach-layers.py` assembles the clean plate and
-  masked WebP layers from the existing `beach-scene6.jpg` with Pillow, NumPy and
-  SciPy. The original art is the fallback for reduced motion or failed loads.
+- **Beach:** `design/cartoon/beach-motion.js` animates foliage, clouds and surf
+  by deforming regions of the original `beach-scene6.jpg` in one WebGL pass.
+  The original art is the fallback for reduced motion or failed loads.
 - **Spine:** `design/baba/build-timelines.py` applies the authored timelines to
   `baba.json`. The shipped runtime remains Spine Web Player 3.8.
 - **Coins:** `art/sunset-coin.blend` has the double-sided token and its 24-frame

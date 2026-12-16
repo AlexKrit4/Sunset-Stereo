@@ -115,7 +115,7 @@ function mount() {
   place();
   try {
     player = new spine.SpinePlayer(host, {
-      jsonUrl: new URL('./baba.json?v=2', import.meta.url).href,
+      jsonUrl: new URL('./baba.json?v=3', import.meta.url).href,
       atlasUrl: './design/baba/baba.atlas',
       animation: IDLE,
       showControls: false,
