@@ -7,6 +7,7 @@ html.cartoon-ui{
   --ink:#291833;--cream:#fff1ce;--amber:#ffc05d;--pink:#f875bd;
   --aqua:#6be2d0;--panel:#362044;--panel-light:#573064;
   --beach-still:url('./beach-still.webp?v=2');
+  --wood-frame:url("./frame-wood.webp") 80 78 83 79;
   background:#6a3b72 var(--beach-still) center center/cover no-repeat fixed;
   color-scheme:dark;
 }
@@ -33,7 +34,7 @@ html.cartoon-ui .frame{
 html.cartoon-ui .frame::before{content:none}
 html.cartoon-ui .frame::after{
   inset:calc(-1 * var(--frame-border));z-index:2;border:0 solid transparent;border-radius:0;
-  border-image:url("./frame-wood.webp") 80 78 83 79 / calc(var(--frame-padding) + var(--frame-border)) stretch;
+  border-image:var(--wood-frame) / calc(var(--frame-padding) + var(--frame-border)) stretch;
   background:none;box-shadow:none;
 }
 html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:linear-gradient(#30203e,#22182e)}
@@ -46,9 +47,9 @@ html.cartoon-ui .frame.stereo-win{animation:stereo-frame-win 850ms ease-out}
 /* Physical, readable controls, with enough space for currency amounts. */
 html.cartoon-ui .dock.svelte-ly1w2p{
   width:min(1180px,100%);height:92px;min-height:92px;flex:0 0 92px;
-  padding:10px 20px;gap:18px;border:3px solid var(--ink);border-radius:24px;
+  padding:10px 20px;gap:18px;border:3px solid transparent;border-radius:9px;
   background:linear-gradient(180deg,#6c3a76 0,#42284f 20%,#30203e 100%);
-  box-shadow:0 0 0 2px #d98ba0,0 6px 0 #20142e,inset 0 3px #a16194;
+  box-shadow:0 6px 0 #20142e;
   font-family:StereoUI,Arial,sans-serif;
 }
 html.cartoon-ui .dock .stat{min-width:100px;min-height:46px;display:flex;flex-direction:column;justify-content:center}
@@ -115,9 +116,10 @@ html.cartoon-ui .confirm .ghost{background:#86587f;color:#fff0da;box-shadow:inse
 html.cartoon-ui .shop{width:min(880px,100%);padding:8px}
 html.cartoon-ui .shop .grid{gap:20px}
 html.cartoon-ui .shop .card{
-  border:4px solid #2b1939;border-radius:22px;background:linear-gradient(#6b3b78,#382444);
-  box-shadow:0 0 0 2px #d68b9f,0 7px #24172f;overflow:hidden;
+  border:4px solid transparent;border-radius:9px;background:linear-gradient(#6b3b78,#382444);
+  box-shadow:0 7px #24172f;overflow:hidden;
 }
+html.cartoon-ui :is(.dock.svelte-ly1w2p,.shop .card){border-image:var(--wood-frame) / 8px / 2px stretch}
 html.cartoon-ui .shop .card.live{outline:3px solid #a6f1ce;outline-offset:4px}
 html.cartoon-ui .shop .art{height:180px;background:radial-gradient(ellipse at 50% 60%,#f9b56399,transparent 67%),linear-gradient(#74447b,#482952);border-bottom:3px solid #2b1939}
 html.cartoon-ui .shop .art.bonus{background:radial-gradient(ellipse at 50% 60%,#ffce8099,transparent 65%),linear-gradient(#945b7a,#65345b)}
@@ -277,7 +279,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrow
  html.cartoon-ui .play-row{width:min(calc(100% - 48px),calc((100dvh - 231px)*1.5),970px)}
  html.cartoon-ui .masthead{width:280px;height:101px;top:-105px}
  html.cartoon-ui .frame{--frame-padding:13px}
- html.cartoon-ui .dock.svelte-ly1w2p{height:78px;min-height:78px;flex-basis:78px;border-radius:20px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:78px;min-height:78px;flex-basis:78px}
  html.cartoon-ui .dock .provider{height:54px}
  html.cartoon-ui .slot-buy-label{font-size:18px}
  html.cartoon-ui .dock .spin{width:80px;height:80px;flex-basis:80px}
@@ -292,7 +294,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrow
  html.cartoon-ui .masthead{width:280px;height:104px;top:-111px}
  html.cartoon-ui .frame{--frame-padding:9px;--frame-border:3px;box-shadow:0 6px 0 #381b29,0 14px 25px #2c17354d}
  html.cartoon-ui .viewport{border-radius:5px}
- html.cartoon-ui .dock.svelte-ly1w2p{height:162px;min-height:162px;flex-basis:162px;grid-template-columns:30px minmax(62px,1fr) minmax(62px,1fr) 94px;grid-template-rows:48px 78px;gap:10px 7px;padding:11px 10px;border-radius:22px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:162px;min-height:162px;flex-basis:162px;grid-template-columns:30px minmax(62px,1fr) minmax(62px,1fr) 94px;grid-template-rows:48px 78px;gap:10px 7px;padding:11px 10px}
  html.cartoon-ui .dock .stat{min-width:0;min-height:40px}
  html.cartoon-ui .dock .stat span{font-size:8px;letter-spacing:.4px;margin-bottom:5px}
  html.cartoon-ui .dock .stat strong{font-size:17px;letter-spacing:-.6px}
@@ -317,7 +319,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrow
  html.cartoon-ui :is(.scrim,.confirm-scrim){padding:64px 14px 24px}
  html.cartoon-ui .shop{padding:3px}
  html.cartoon-ui .shop .grid{gap:16px}
- html.cartoon-ui .shop .card{border-width:3px;border-radius:18px;min-height:163px}
+ html.cartoon-ui .shop .card{border-width:3px;min-height:163px}
  html.cartoon-ui .shop .art{width:38%;height:auto;min-height:163px;border:0;border-right:2px solid #2b1939;padding:10px 3px}
  html.cartoon-ui .shop .body{padding:15px;width:62%}
  html.cartoon-ui .shop h3{font-size:18px;min-height:0}
@@ -376,7 +378,7 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrow
  html.cartoon-ui .play-row{width:min(calc(100% - 38px),calc((100dvh - 160px)*1.5))}
  html.cartoon-ui .masthead{width:176px;height:64px;top:-66px}
  html.cartoon-ui .frame{--frame-padding:9px;--frame-border:3px;box-shadow:0 4px 0 #381b29}
- html.cartoon-ui .dock.svelte-ly1w2p{height:62px;min-height:62px;flex-basis:62px;padding:6px 12px;gap:12px;border-radius:17px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:62px;min-height:62px;flex-basis:62px;padding:6px 12px;gap:12px}
  html.cartoon-ui .dock .menu{width:30px;height:34px;padding:6px}
  html.cartoon-ui .dock .stat{min-width:68px;min-height:38px}
  html.cartoon-ui .dock .stat span{font-size:7px;margin-bottom:4px}

@@ -413,4 +413,32 @@ with sync_playwright() as pw:
     print("Ordinary replay win plays a nod and returns to idle.", flush=True)
     assert not errors, errors
     print("Console errors: 0", flush=True)
+
+    page.goto(f"{base}/", wait_until="domcontentloaded")
+    page.locator("#bootContinueBtn").click(timeout=45000)
+    if page.locator(".intro").count():
+        page.locator(".intro .cta").click()
+    image_border = """el => {
+      const style = getComputedStyle(el);
+      return style.borderImageSource.includes('/frame-wood.webp') &&
+        style.borderImageSlice === '80 78 83 79' && style.borderImageWidth === '8px';
+    }"""
+    dock = page.locator(".dock.svelte-ly1w2p")
+    cards = page.locator(".shop .card")
+    for layout, size in (("desktop", (1600, 900)), ("portrait", (390, 844))):
+        page.set_viewport_size(dict(zip(("width", "height"), size)))
+        dock.locator(".provider").wait_for()
+        page.locator(".intro").wait_for(state="hidden")
+        if layout == "portrait":
+            page.wait_for_function("getComputedStyle(document.querySelector('#baba')).visibility === 'hidden'")
+        assert dock.evaluate(image_border)
+        page.screenshot(path=screens / f"wood-dock-{layout}.png")
+        dock.locator(".provider").click()
+        cards.first.wait_for()
+        assert cards.count() == 3 and all(cards.nth(i).evaluate(image_border) for i in range(3))
+        page.screenshot(path=screens / f"wood-modifiers-{layout}.png", animations="disabled")
+        page.locator("#buyCloseBtn").click()
+        cards.first.wait_for(state="detached")
+    assert not errors, errors
+    print("Wood frames: control dock and all three modifier cards, desktop and portrait.", flush=True)
     browser.close()
