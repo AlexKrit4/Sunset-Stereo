@@ -1,22 +1,22 @@
 const stages = ['BIG', 'SUPER', 'MEGA', 'EPIC', 'SUNSET'];
 const desktop = [
-  { burst: 12, stream: 5, interval: 600 },
-  { burst: 26, stream: 10, interval: 520 },
-  { burst: 52, stream: 19, interval: 450 },
-  { burst: 96, stream: 32, interval: 390 },
-  { burst: 156, stream: 48, interval: 320 },
+  { burst: 8, stream: 3, interval: 600 },
+  { burst: 17, stream: 7, interval: 520 },
+  { burst: 34, stream: 12, interval: 450 },
+  { burst: 62, stream: 21, interval: 390 },
+  { burst: 101, stream: 31, interval: 320 },
 ];
 const mobile = [
-  { burst: 8, stream: 3, interval: 600 },
-  { burst: 17, stream: 6, interval: 520 },
-  { burst: 31, stream: 10, interval: 450 },
-  { burst: 52, stream: 16, interval: 390 },
-  { burst: 78, stream: 24, interval: 320 },
+  { burst: 5, stream: 2, interval: 600 },
+  { burst: 11, stream: 4, interval: 520 },
+  { burst: 20, stream: 7, interval: 450 },
+  { burst: 34, stream: 10, interval: 390 },
+  { burst: 51, stream: 16, interval: 320 },
 ];
-const DESKTOP_LIMIT = 240;
-const MOBILE_LIMIT = 112;
-const desktopStageLimits = [22, 48, 88, 132, 220];
-const mobileStageLimits = [14, 28, 45, 66, 92];
+const DESKTOP_LIMIT = 156;
+const MOBILE_LIMIT = 73;
+const desktopStageLimits = [14, 31, 57, 86, 143];
+const mobileStageLimits = [9, 18, 29, 43, 60];
 const tile = 96;
 const frames = 24;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -70,7 +70,7 @@ export function coinFountain(schedule) {
       coin.x = .5 + (Math.random() - .5) * (.34 + level * .13);
       coin.vx = direction * (.065 + Math.random() * .23);
       coin.vy = 1.02 + Math.random() * (.89 + level * .055) + level * .06;
-      coin.size = (compact ? 17 : 26) + depth * (compact ? 23 : 36);
+      coin.size = (compact ? 27 : 42) + depth * (compact ? 37 : 57);
       coin.opacity = .58 + depth * .42;
       coin.spin = (21 + Math.random() * 30) * direction;
       coin.frame = Math.random() * frames;
@@ -142,7 +142,7 @@ export function coinFountain(schedule) {
       toss(settings.burst, now);
       next = now + settings.interval;
     } else {
-      toss(compact ? 24 : 44, now, true);
+      toss(compact ? 16 : 29, now, true);
     }
     if (!raf) raf = requestAnimationFrame(draw);
   }

@@ -29,7 +29,7 @@ def beach_poses(page, viewport, side=None):
     animations = page.evaluate("""() => document.getAnimations()
       .filter(a => a.effect.target.matches('.beach-layer'))
       .map(a => [a.animationName, a.effect.target.classList[1]])""")
-    assert len(animations) == 10, animations
+    assert len(animations) == 12, animations
     fractions = {
         "beach-sway": (0, .39, .57, .16, .79, .275, .68),
         "beach-cloud": (0, .50, .25, .75, .125, .375, .625),
@@ -111,8 +111,13 @@ def beach_poses(page, viewport, side=None):
             crop.save(screens / f"{viewport}-{name}-pose-{index}.png")
     if viewport == "desktop":
         assert len(visible) == len(animations), visible
+        for corner_side, left, right in (("west", 0, 610), ("east", 990, 1600)):
+            corner = (left, 0, right, 420)
+            plate.crop(corner).save(screens / f"desktop-{corner_side}-corner-plate.png")
+            for index, frame in enumerate(frames):
+                frame.crop(corner).save(screens / f"desktop-{corner_side}-corner-pose-{index}.png")
     if side:
-        assert set(visible) == {f"palm-{side}", f"palm-{side}-tip"}, visible
+        assert set(visible) == {f"palm-{side}", f"palm-{side}-tip", f"palm-{side}-outer"}, visible
     (screens / f"beach-{viewport}-edge-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
 
@@ -127,7 +132,9 @@ def check_frond_strokes(page):
 
     with urlopen(urljoin(urls["beach-plate.webp"], "beach-layers.json?" +
                          urls["beach-plate.webp"].split("?")[1]), timeout=15) as response:
-        layers = json.load(response)["layers"]
+        manifest = json.load(response)
+    layers = manifest["layers"]
+    art_width, art_height = manifest["size"]
     plate = pixels("beach-plate.webp", "RGB")
     for name, rect in layers.items():
         if not name.startswith("palm-") or len(rect) != 6:
@@ -136,6 +143,14 @@ def check_frond_strokes(page):
         sprite = pixels(f"{name}.png", "RGBA")
         below_joint = np.arange(height)[:, None] > pivot_y + 100
         ink = (sprite[..., 3] > 240) & (sprite[..., :3].max(axis=2) < 75) & below_joint
+        if name.endswith("-outer"):
+            # The roof has its own dark strokes where it passes behind the leaves.
+            ref_x = (x + np.arange(width)) * 1024 / art_width
+            ref_y = (y + np.arange(height))[:, None] * 578 / art_height
+            if name == "palm-west-outer":
+                ink &= (ref_y < 75.5 + (ref_x - 13) * .455) | (ref_x >= 107)
+            else:
+                ink &= (ref_y < 111 - (ref_x - 1021) * .46) | (ref_x <= 951)
         background = plate[y:y + height, x:x + width]
         retained = ink & (background.max(axis=2) < 80)
         assert ink.sum() > 100 and not retained.any(), (name, int(ink.sum()), int(retained.sum()))
@@ -150,6 +165,7 @@ with sync_playwright() as pw:
     page.add_init_script("""(() => {
       const { clearRect, drawImage } = CanvasRenderingContext2D.prototype;
       window.coinPeaks = {};
+      window.biggestCoin = 0;
       let coins = 0;
       CanvasRenderingContext2D.prototype.clearRect = function (...args) {
         if (this.canvas.classList.contains('stereo-coins')) coins = 0;
@@ -159,6 +175,7 @@ with sync_playwright() as pw:
         if (this.canvas.classList.contains('stereo-coins')) {
           const stage = this.canvas.parentElement.dataset.bigwinLeft;
           window.coinPeaks[stage] = Math.max(++coins, window.coinPeaks[stage] || 0);
+          window.biggestCoin = Math.max(window.biggestCoin, args[7]);
         }
         return drawImage.apply(this, args);
       };
@@ -173,7 +190,7 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 15", timeout=30000)
+    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 17", timeout=30000)
     assert page.locator('.beach-layer[class*="-joint"]').count() == 4
     check_frond_strokes(page)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
@@ -214,7 +231,7 @@ with sync_playwright() as pw:
         page.screenshot(path=screens / f"beach-{region}-rest.png", clip=clip)
     assert page.evaluate("""() => {
       const animations = document.getAnimations().filter(a => a.effect.target.matches('.beach-layer'));
-      return animations.length === 10 && animations.every(a => {
+      return animations.length === 12 && animations.every(a => {
         a.pause();
         const { delay, duration } = a.effect.getTiming();
         a.currentTime = delay;
@@ -233,8 +250,8 @@ with sync_playwright() as pw:
     beach_poses(page, "portrait")
     for side, edge in (("west", "left"), ("east", "right")):
         crop_style = page.add_style_tag(content=f"""
-          .beach-art {{ left: auto; right: auto; {edge}: -185px; transform: translateY(-50%); }}
-          html.cartoon-ui {{ background-position: {edge} -185px center; }}
+          .beach-art {{ left: auto; right: auto; {edge}: -55px; transform: translateY(-50%); }}
+          html.cartoon-ui {{ background-position: {edge} -55px center; }}
         """)
         viewport = f"portrait-{side}"
         show_original = page.add_style_tag(content=".beach-motion { visibility: hidden !important; }")
@@ -264,6 +281,28 @@ with sync_playwright() as pw:
       return [Number.parseFloat(text.fontSize), Number(text.zIndex) > Number(coins.zIndex)];
     })"""
     previous = big.evaluate(text_styles)
+    page.evaluate("document.fonts.ready")
+    counter_boxes = big.locator(".amount").evaluate("""amount => {
+      const sample = amount.cloneNode();
+      sample.removeAttribute('id');
+      sample.style.visibility = 'hidden';
+      amount.parentElement.append(sample);
+      const range = document.createRange();
+      range.selectNodeContents(sample);
+      const boxes = ['$111.11', '$888.88', '$1,111.11'].map(text => {
+        sample.textContent = text;
+        range.selectNodeContents(sample);
+        const {width, x} = range.getBoundingClientRect();
+        const box = sample.getBoundingClientRect();
+        return [width, x + width / 2, box.width, box.height];
+      });
+      sample.remove();
+      return boxes;
+    }""")
+    assert abs(counter_boxes[0][0] - counter_boxes[1][0]) < .05, counter_boxes
+    assert all(all(abs(a - b) < .05 for a, b in zip(box[1:], counter_boxes[0][1:]))
+               for box in counter_boxes[1:]), counter_boxes
+    print("Big Win counter: equal digit widths and stable centered box as the amount changes.", flush=True)
     print("Native replay: BIG triggers cheer and draws spinning coins.", flush=True)
 
     for name in ("SUPER", "MEGA", "EPIC", "SUNSET"):
@@ -280,7 +319,10 @@ with sync_playwright() as pw:
     page.screenshot(path=screens / "sunset-final-stage.png")
     peaks = page.evaluate("['BIG', 'SUPER', 'MEGA', 'EPIC', 'SUNSET'].map(stage => window.coinPeaks[stage])")
     assert all(isinstance(peak, int) for peak in peaks) and all(a < b for a, b in zip(peaks, peaks[1:])), peaks
-    assert peaks[-1] >= 100 and peaks[-1] <= 240, peaks
+    assert 85 <= peaks[-1] <= 156, peaks
+    biggest_coin = page.evaluate("window.biggestCoin")
+    assert 95 <= biggest_coin <= 99, biggest_coin
+    print(f"Largest drawn coin: {biggest_coin:.1f} CSS px.", flush=True)
     print("Peak coins drawn per frame (BIG → SUNSET):", peaks, flush=True)
     big.click()
     big.wait_for(state="detached", timeout=15000)

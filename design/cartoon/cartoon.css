@@ -201,7 +201,12 @@ html.cartoon-ui :is(.bigwin,.maxwin) .amount{font-family:Racing,Arial,sans-serif
 .bigwin .stereo-coins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 .bigwin[data-bigwin="1"] :is(.titles,.amount){position:relative;z-index:1}
 .bigwin[data-bigwin="1"] .titles{font-size:clamp(29px,calc(6.35vw * var(--win-scale)),calc(72px * var(--win-scale)))}
-.bigwin[data-bigwin="1"] .amount{font-size:clamp(48px,calc(10.5vw * var(--win-scale)),calc(108px * var(--win-scale)))}
+html.cartoon-ui .bigwin[data-bigwin="1"] .amount{
+  font-family:StereoUI,Arial,sans-serif;font-weight:800;
+  font-size:clamp(48px,calc(10.5vw * var(--win-scale)),calc(108px * var(--win-scale)));
+  font-variant-numeric:tabular-nums;font-kerning:none;
+  width:100%;text-align:center;white-space:nowrap;
+}
 html.cartoon-ui .bigwin[data-bigwin="1"] :is(.title,.amount){
   -webkit-text-stroke:.065em #3a183c;
   paint-order:stroke fill;
@@ -223,6 +228,8 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
 .palm-west-tip{animation:beach-sway 9.5s ease-in-out -1s infinite;--sway:3.5deg}
 .palm-east-tip{animation:beach-sway 11s ease-in-out -3s infinite;--sway:-2.5deg}
+.palm-west-outer{animation:beach-sway 13s ease-in-out -2s infinite;--sway:2deg}
+.palm-east-outer{animation:beach-sway 15s ease-in-out -3s infinite;--sway:-1.8deg}
 .cloud-west{animation:beach-cloud 24s ease-in-out infinite;--drift:15%}
 .cloud-east{animation:beach-cloud 29s ease-in-out -7s infinite;--drift:-12%}
 .cloud-far{animation:beach-cloud 37s ease-in-out -11s infinite;--drift:-13%}

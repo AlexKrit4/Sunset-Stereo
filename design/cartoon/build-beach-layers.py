@@ -160,20 +160,24 @@ def palm(name, box, outline, anchor, pivot, protect=(), overlap=()):
     _, components, stats, _ = cv2.connectedComponentsWithStats(joined)
     main = components == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
     silhouette = main & mask
-    if name in ("palm-west", "palm-east"):
-        red, green, blue = pixels.transpose(2, 0, 1)
-        ink = np.maximum.reduce((red, green, blue)) < 85
-        cool_leaf = (red + 20 < blue) & (green > 30)
-        warm_leaf = (green > 48) & (green > blue + 20) & (green > red * .59)
-        leaf = binary_fill_holes(ink | cool_leaf | warm_leaf).astype(np.uint8)
-        foliage = cv2.dilate(leaf, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))).astype(bool)
-        silhouette &= foliage | (y < anchor + 18)
+    red, green, blue = pixels.transpose(2, 0, 1)
+    ink = np.maximum.reduce((red, green, blue)) < 85
+    cool_leaf = (red + 20 < blue) & (green > 30)
+    warm_leaf = (green > 48) & (green > blue + 20) & (green > red * .59)
+    leaf = binary_fill_holes(ink | cool_leaf | warm_leaf).astype(np.uint8)
+    foliage = cv2.dilate(leaf, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))).astype(bool)
+    silhouette &= foliage | (y < anchor + 18)
     if name == "palm-east":
         silhouette &= ~polygon(roi, [(745,0),(833,0),(814,19),(797,31),(785,42),(774,55),
                                      (764,72),(752,86),(745,85)]).astype(bool)
     if name == "palm-west":
-        silhouette &= ~polygon(roi, [(145,48),(169,57),(179,66),(172,81),(160,112),
-                                     (145,135)]).astype(bool)
+        trunk_fringe = polygon(roi, [(145,50),(171,50),(178,58),(179,64),(177,75),
+                                     (172,87),(168,98),(162,112),(153,137),(145,150)])
+        silhouette &= ~trunk_fringe.astype(bool)
+    if name == "palm-west-tip":
+        fringe = polygon(roi, [(251,30),(257,35),(262,38),(267,38),(270,42),
+                              (279,68),(263,69),(254,49)])
+        silhouette &= ~fringe.astype(bool)
     alpha = gaussian_filter(silhouette.astype(float), 1.1)
     sweep = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (35, 35))
     cover = cv2.dilate((silhouette | (dark_stroke & band & ~protected) | hidden).astype(np.uint8), sweep)
@@ -188,8 +192,9 @@ def palm(name, box, outline, anchor, pivot, protect=(), overlap=()):
     backdrop = sky + gaussian_filter(residual, (35, 35, 0)) / np.maximum(weight[..., None], .15)
     foreground = sky + (pixels - sky) / np.maximum(alpha[..., None], .02)
     plate[area] = np.uint8(np.clip(np.rint(current + (backdrop - current) * repair[..., None]), 0, 255))
-    save(name, roi, alpha * (y >= anchor - 4), foreground, pivot)
+    moving = y >= anchor - 4
     cap = np.clip((anchor + 7 - y) / 5, 0, 1)
+    save(name, roi, alpha * moving, foreground, pivot)
     save(f"{name}-joint", roi, alpha * cap, foreground)
 
 
@@ -207,6 +212,51 @@ def west_trunk_sky():
     plate[area] = np.uint8(np.rint(pixels + (sky - pixels) * feather[..., None]))
 
 
+def outer_crown(name, box, outline, pivot, repaint, roof_profile):
+    roi = bounds(*box)
+    area = region(roi)
+    pixels = source[area]
+    current = plate[area].astype(float)
+    guide = polygon(roi, outline)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
+    inner = cv2.erode(guide, kernel) > 0
+    band = cv2.dilate(guide, kernel) > 0
+    labels = np.zeros(guide.shape, np.uint8)
+    labels[band] = cv2.GC_PR_BGD
+    labels[guide > 0] = cv2.GC_PR_FGD
+    labels[inner] = cv2.GC_FGD
+    cv2.grabCut(pixels.copy(), labels, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
+    leaf = (labels == cv2.GC_FGD) | (labels == cv2.GC_PR_FGD)
+    alpha = gaussian_filter(leaf.astype(float), .8)
+    _, y0, _, y1 = roi
+    sample = (380, 397) if box[0] == 0 else (625, 638)
+    sky = np.median(plate[y0:y1, point(sample[0], 0)[0]:point(sample[1], 0)[0]], axis=1)
+    sky = gaussian_filter(sky, (7, 0))[:, None, :]
+    cover = polygon(roi, repaint).astype(bool)
+    cover |= cv2.dilate(leaf.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))).astype(bool)
+    yy, xx = np.mgrid[roi[1]:roi[3], roi[0]:roi[2]]
+    roof_x, roof_y, slope, max_x, roof_depth = roof_profile
+    above_roof = (yy / sy - roof_y - (xx / sx - roof_x) * slope)
+    on_roof = (above_roof > -1) & (above_roof < roof_depth)
+    on_roof &= xx / sx < max_x if box[0] == 0 else xx / sx > max_x
+    structural = on_roof
+    known = ~cover & ~structural
+    weights = gaussian_filter(known.astype(float), 65)
+    delta = np.clip(current - sky, -22, 22) * known[..., None]
+    backdrop = sky + gaussian_filter(delta, (65, 65, 0)) / np.maximum(.12, weights[..., None])
+    roof_y_source = np.clip(np.rint((roof_y + above_roof) * sy).astype(int), 0, height - 1)
+    roof_pixels = source[roof_y_source, point(roof_x, 0)[0]]
+    backdrop[structural] = roof_pixels[structural]
+    repair = gaussian_filter(cover.astype(float), 7)
+    repair = np.maximum(repair, gaussian_filter(leaf.astype(float), 1.5))
+    roof_area = (above_roof > -2) & ((xx / sx < max_x) if box[0] == 0 else (xx / sx > max_x))
+    leaf_margin = cv2.dilate(leaf.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
+    repair[roof_area] = gaussian_filter(leaf_margin.astype(float), 2.5)[roof_area]
+    plate[area] = np.uint8(np.clip(np.rint(current + (backdrop - current) * repair[..., None]), 0, 255))
+    foreground = backdrop + (pixels - backdrop) / np.maximum(alpha[..., None], .02)
+    save(name, roi, alpha, foreground, pivot)
+
+
 def foam(name, box, outline):
     roi = bounds(*box)
     pixels = source[region(roi)].astype(float)
@@ -217,19 +267,68 @@ def foam(name, box, outline):
     save(name, roi, opacity, np.clip(pixels + detail * .6, 0, 255))
 
 
+def blend_crown_sky(center, end):
+    roi = bounds(center - 22, 0, center + 22, end)
+    area = region(roi)
+    pixels = plate[area].astype(float)
+    h, w = pixels.shape[:2]
+    left = gaussian_filter(np.median(pixels[:, :8], axis=1), (4, 0))
+    right = gaussian_filter(np.median(pixels[:, -8:], axis=1), (4, 0))
+    t = np.linspace(0, 1, w)[None, :, None]
+    gradient = left[:, None] * (1 - t) + right[:, None] * t
+    horizontal = np.sin(np.pi * t) ** 2
+    vertical = np.clip((end - np.arange(h) / sy) / 10, 0, 1)[:, None, None]
+    weight = horizontal * vertical
+    plate[area] = np.uint8(np.rint(pixels + (gradient - pixels) * weight))
+
+
 cloud("cloud-east", (508,99,762,174), [(513,158),(538,144),(563,130),(589,125),(607,117),(630,112),(656,108),(672,107),(693,112),(750,114),(753,140),(691,154),(547,168)])
 cloud("cloud-far", (640,148,788,211), [(645,192),(680,185),(704,176),(720,167),(739,158),(753,156),(767,163),(775,175),(784,180),(774,188),(730,192),(665,196)],
       protect=[(769,148),(788,148),(788,191),(778,173),(773,170)])
 palm("palm-west-tip", (215,0,381,133), [(220,0),(310,0),(337,19),(346,27),(338,25),(356,43),(349,42),(363,74),(368,105),(365,119),(356,114),(343,101),(331,81),(322,69),(319,84),(313,89),(302,80),(294,60),(289,54),(287,66),(280,72),(269,66),(261,48),(243,25)], 13, (267,12),
-     overlap=[(215,0),(220,0),(229,10),(243,25),(252,45),(265,64),(271,78),(259,68),(248,49),(237,29),(225,13),(215,10)])
+     overlap=[(215,0),(226,0),(241,12),(252,27),(261,41),(269,56),(274,65),
+              (280,75),(284,90),(286,105),(286,114),(273,114),(259,81),(215,48)])
 palm("palm-east-tip", (650,0,845,105), [(703,0),(827,0),(818,10),(801,22),(789,37),(777,42),(777,28),(766,48),(753,53),(748,46),(748,28),(741,51),(731,62),(723,64),(717,60),(716,52),(709,69),(702,77),(694,76),(693,62),(681,77),(668,91),(661,91),(660,83),(666,62),(674,46),(687,31),(682,31),(686,23),(697,10)], 13, (780,12),
      overlap=[(825,0),(845,0),(830,11),(813,22),(796,31),(782,45),(775,46),(789,30),(805,16)])
-palm("palm-west", (145,0,288,217), [(168,0),(222,0),(237,25),(250,42),(266,64),(277,80),(277,87),(268,82),(275,104),(281,125),(278,135),(270,129),(268,142),(273,160),(269,169),(262,168),(258,154),(252,169),(243,186),(234,194),(228,193),(227,184),(227,152),(216,166),(207,167),(203,160),(206,135),(196,145),(187,146),(181,141),(181,125),(186,112),(175,124),(166,122),(162,114),(166,91),(157,94),(151,87),(151,77),(159,57),(152,61),(149,51),(155,23)], 15, (192,12),
-     protect=[(145,0),(165,0),(165,17),(162,33),(174,46),(173,56),(170,65),(165,78),(161,91),(156,105),(152,116),(145,136)])
-palm("palm-east", (745,0,900,226), [(845,0),(887,0),(894,34),(892,68),(886,81),(880,85),(870,74),(873,96),(868,106),(862,111),(850,104),(855,128),(851,139),(844,140),(837,132),(840,151),(836,165),(830,166),(819,155),(823,172),(821,184),(815,188),(808,179),(809,203),(805,211),(799,210),(790,203),(779,187),(771,167),(765,174),(759,173),(756,160),(757,140),(763,122),(753,129),(748,124),(750,107),(762,79),(755,85),(751,85),(752,75),(771,48),(798,21)], 15, (861,12),
-     protect=[(890,0),(900,0),(900,130),(887,88),(882,76),(889,64),(892,39)])
+palm("palm-west", (145,0,288,217), [(168,0),(222,0),(237,25),(250,42),(266,64),(277,80),(277,87),(268,82),(275,104),(281,125),(278,135),(270,129),(268,142),(273,160),(269,169),(262,168),(258,154),(252,169),(243,186),(234,194),(228,193),(227,184),(227,152),(216,166),(207,167),(203,160),(206,135),(196,145),(187,146),(181,141),(181,125),(186,112),(175,124),(166,122),(162,114),(166,91),(157,94),(151,87),(151,77),(159,57),(152,61),(149,51),(155,23)], 15, (172,49),
+     protect=[(145,0),(165,0),(165,18),(166,28),(170,33),(171,46),(173,52),
+              (173,58),(170,67),(165,80),(161,93),(156,106),(152,117),(145,137)])
+palm("palm-east", (745,0,900,226), [(845,0),(887,0),(894,34),(892,68),(886,81),(880,85),(870,74),(873,96),(868,106),(862,111),(850,104),(855,128),(851,139),(844,140),(837,132),(840,151),(836,165),(830,166),(819,155),(823,172),(821,184),(815,188),(808,179),(809,203),(805,211),(799,210),(790,203),(779,187),(771,167),(765,174),(759,173),(756,160),(757,140),(763,122),(753,129),(748,124),(750,107),(762,79),(755,85),(751,85),(752,75),(771,48),(798,21)], 15, (882,49),
+     protect=[(883,0),(900,0),(900,116),(891,97),(886,83),(883,73),
+              (880,66),(880,63),(883,57),(885,49),(886,37),(885,25)])
 west_cloud()
 west_trunk_sky()
+outer_crown("palm-west-outer", (0,0,166,145),
+    [(34,0),(157,0),(162,8),(163,18),(161,33),(155,46),(150,53),(146,52),
+     (144,56),(143,65),(139,74),(135,79),(132,78),(128,71),(127,66),
+     (126,78),(123,89),(120,96),(117,97),(114,94),(112,88),(111,101),
+     (107,112),(104,117),(101,117),(98,111),(95,118),(91,127),(86,133),
+     (81,134),(76,130),(73,123),(70,112),(70,98),(72,86),(73,83),(66,89),
+     (62,91),(60,88),(60,83),(63,73),(69,62),(76,54),(85,46),(81,47),
+     (83,42),(88,36),(82,38),(79,37),(79,33),(74,41),(68,48),(61,51),(57,50),
+     (55,46),(55,42),(50,50),(44,56),(37,60),(33,60),(32,56),(25,63),
+     (17,68),(8,71),(2,70),(0,67),(0,54),(5,42),(12,31),(22,20),(35,10),
+     (29,11),(25,13),(22,12),(21,10),(24,6)],
+    (157,17),
+    [(0,0),(166,0),(165,35),(155,55),(148,63),(138,86),(127,111),
+     (111,134),(98,146),(66,146),(67,106),(49,90),(0,76)],
+    (13,76.5,.455,107,25))
+outer_crown("palm-east-outer", (884,0,1024,144),
+    [(897,0),(1016,0),(1019,8),(1019,13),(1015,15),(1009,14),(1004,13),
+     (1013,22),(1024,38),(1024,73),(1019,69),(1010,63),(999,58),(994,56),
+     (999,65),(1005,79),(1008,93),(1010,104),(1008,112),(1005,115),(1001,114),
+     (1000,109),(998,104),(998,113),(996,125),(993,134),(989,138),(986,137),
+     (984,132),(982,127),(981,125),(978,132),(975,133),(972,130),(969,123),
+     (967,114),(967,109),(963,116),(959,120),(955,120),(951,115),(948,108),
+     (946,97),(946,87),(942,95),(939,99),(936,98),(932,94),(929,86),(928,76),
+     (928,66),(924,74),(921,75),(918,72),(915,65),(913,57),(912,48),(909,53),
+     (906,55),(903,53),(897,45),(893,37),(890,27),(889,16),(892,6)],
+    (889,17),
+    [(884,0),(1024,0),(1024,121),(1001,132),(990,144),(968,144),
+     (952,131),(940,122),(924,90),(911,65),(894,38),(884,30)],
+    (1021,112,-.46,951,22))
+blend_crown_sky(166, 32)
+blend_crown_sky(884, 29)
 foam("foam-distant", (132,365,893,426), [(142,387),(297,393),(427,396),(538,398),(689,395),(869,372),(876,388),(710,407),(557,413),(390,416),(258,409),(145,407)])
 foam("foam-shore", (166,400,861,468), [(176,427),(296,429),(406,435),(532,441),(670,431),(839,402),(845,420),(680,447),(535,452),(402,449),(288,446),(178,439)])
 

@@ -1,5 +1,5 @@
 // Decoration only: native game controls, amounts and round logic stay in the game.
-import { coinFountain } from './win-coins.js?v=3';
+import { coinFountain } from './win-coins.js?v=4';
 
 const root = document.documentElement;
 root.classList.add('cartoon-ui');
