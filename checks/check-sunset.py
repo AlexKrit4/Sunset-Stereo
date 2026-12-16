@@ -1,8 +1,10 @@
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import sys
 
+from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
 
@@ -18,6 +20,66 @@ def book(mode, event):
             if data["id"] == event:
                 return {"state": data, "payoutMultiplier": data["payoutMultiplier"] / 100}
     raise ValueError(event)
+
+
+def beach_poses(page, viewport):
+    animations = page.evaluate("""() => document.getAnimations()
+      .filter(a => a.effect.target.matches('.beach-layer'))
+      .map(a => [a.animationName, a.effect.target.classList[1]])""")
+    assert len(animations) == 10, animations
+    fractions = {
+        "beach-sway": (0, .39, .57),
+        "beach-cloud": (0, .50),
+        "beach-foam": (0, .30, .71, .89),
+        "beach-glint": (0, .35, .65, .89),
+    }
+
+    def pose(selector, fractions):
+        return page.evaluate("""([selector, fractions]) => {
+          const bounds = {};
+          for (const animation of document.getAnimations()) {
+            const target = animation.effect.target;
+            if (!target.matches(selector)) continue;
+            animation.pause();
+            const time = animation.effect.getTiming();
+            animation.currentTime = time.delay + time.duration * fractions[animation.animationName];
+            const rect = target.getBoundingClientRect();
+            bounds[target.classList[1]] = [rect.left, rect.top, rect.right, rect.bottom];
+          }
+          return bounds;
+        }""", [selector, fractions])
+
+    frames = []
+    boxes = {}
+    for index in range(4):
+        rects = pose(".beach-layer", {name: steps[min(index, len(steps) - 1)] for name, steps in fractions.items()})
+        for name, rect in rects.items():
+            boxes.setdefault(name, []).append(rect)
+        frames.append(Image.open(BytesIO(page.screenshot(
+            path=screens / f"beach-{viewport}-pose-{index}.png", timeout=60000
+        ))).convert("RGB"))
+    style = page.add_style_tag(content=".beach-layer { visibility: hidden !important; }")
+    plate = Image.open(BytesIO(page.screenshot(path=screens / f"beach-{viewport}-plate.png"))).convert("RGB")
+    style.evaluate("(style) => style.remove()")
+    visible = []
+    for name, rects in boxes.items():
+        left, top = (max(0, int(min(rect[i] for rect in rects)) - 12) for i in (0, 1))
+        right, bottom = (min(limit, int(max(rect[i] for rect in rects)) + 12)
+                         for i, limit in ((2, plate.width), (3, plate.height)))
+        if right <= left or bottom <= top:
+            continue
+        visible.append(name)
+        box = (left, top, right, bottom)
+        base_crop = plate.crop(box)
+        base_crop.save(screens / f"{viewport}-{name}-plate.png")
+        crops = [frame.crop(box) for frame in frames]
+        assert any(ImageChops.difference(base_crop, crop).getbbox() for crop in crops), name
+        assert any(ImageChops.difference(crops[0], crop).getbbox() for crop in crops[1:]), name
+        for index, crop in enumerate(crops):
+            crop.save(screens / f"{viewport}-{name}-pose-{index}.png")
+    if viewport == "desktop":
+        assert len(visible) == len(animations), visible
+    print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
 
 
 chrome = os.environ.get("CHROMIUM_EXECUTABLE")
@@ -51,7 +113,7 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 7", timeout=30000)
+    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 11", timeout=30000)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
@@ -78,7 +140,7 @@ with sync_playwright() as pw:
         "surf": {"x": 848, "y": 612, "width": 420, "height": 100},
     }
     scenery_only = page.add_style_tag(content="#app, .cartoon-ambience, #baba { visibility: hidden !important; }")
-    page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => { a.pause(); a.currentTime = 0; })")
+    page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => { a.pause(); a.currentTime = a.effect.getTiming().delay; })")
     rest = page.screenshot(path=screens / "beach-rest.png")
     page.emulate_media(reduced_motion="reduce")
     assert not page.locator(".beach-art").is_visible()
@@ -89,16 +151,21 @@ with sync_playwright() as pw:
         page.screenshot(path=screens / f"beach-{region}-rest.png", clip=clip)
     assert page.evaluate("""() => {
       const animations = document.getAnimations().filter(a => a.effect.target.matches('.beach-layer'));
-      return animations.length === 6 && animations.every(a => {
+      return animations.length === 10 && animations.every(a => {
         a.pause();
-        a.currentTime = 0;
+        const { delay, duration } = a.effect.getTiming();
+        a.currentTime = delay;
         const before = getComputedStyle(a.effect.target).transform;
-        a.currentTime = a.effect.getTiming().duration * .35;
+        a.currentTime = delay + duration * .35;
         return before !== getComputedStyle(a.effect.target).transform;
       });
     }""")
     for region, clip in clips.items():
         page.screenshot(path=screens / f"beach-{region}-moving.png", clip=clip)
+    beach_poses(page, "desktop")
+    page.set_viewport_size({"width": 390, "height": 844})
+    beach_poses(page, "portrait")
+    page.set_viewport_size({"width": 1600, "height": 900})
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
     scenery_only.evaluate("(style) => style.remove()")
     print("Beach PNG layers loaded and animate independently; reduced motion shows the original.", flush=True)

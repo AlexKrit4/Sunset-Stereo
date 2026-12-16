@@ -7,7 +7,8 @@ Spine player and atlas/texture, fonts and other design assets in place.
 
 - **Beach:** `design/cartoon/beach-motion.js` registers cropped transparent PNGs
   against a repainted plate at their original coordinates. CSS rotates palm
-  fronds at their attachment points, drifts clouds and moves foam highlights.
+  fronds independently at their attachment points, drifts three cloud banks
+  at different speeds, and moves the foam and glints in the sun's reflection.
   The original art is the fallback for reduced motion or failed loads.
   Rebuild the plate, sprites and placement data with
   `python design/cartoon/build-beach-layers.py /path/to/beach-scene6.jpg`

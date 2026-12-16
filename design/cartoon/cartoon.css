@@ -217,15 +217,35 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .beach-art{position:absolute;left:50%;top:50%;width:max(100%,calc(100dvh * var(--art-ratio)));aspect-ratio:var(--art-ratio);transform:translate(-50%,-50%)}
 .beach-plate,.beach-layer{position:absolute;display:block;max-width:none}
 .beach-plate{inset:0;width:100%;height:100%}
-.palm-west{animation:beach-sway 7s ease-in-out infinite;--sway:1.25deg}
-.palm-east{animation:beach-sway 8.5s ease-in-out infinite;--sway:-1.15deg}
-.cloud-west{animation:beach-cloud 33s ease-in-out infinite;--drift:5%}
-.cloud-east{animation:beach-cloud 41s ease-in-out infinite;--drift:-5%}
-.foam-distant{animation:beach-foam 6s ease-in-out infinite;--surge:3%;--slide:-.45%}
-.foam-shore{animation:beach-foam 7.5s ease-in-out infinite;--surge:6%;--slide:.55%}
-@keyframes beach-sway{25%{transform:rotate(var(--sway))}75%{transform:rotate(calc(-1 * var(--sway)))}}
+.palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
+.palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
+.palm-west-tip{animation:beach-sway 9.5s ease-in-out -1s infinite;--sway:3.5deg}
+.palm-east-tip{animation:beach-sway 11s ease-in-out -3s infinite;--sway:-2.5deg}
+.cloud-west{animation:beach-cloud 24s ease-in-out infinite;--drift:15%}
+.cloud-east{animation:beach-cloud 29s ease-in-out -7s infinite;--drift:-12%}
+.cloud-far{animation:beach-cloud 37s ease-in-out -11s infinite;--drift:-13%}
+.foam-distant{animation:beach-foam 5.8s ease-in-out infinite;--surge:14%;--slide:-1.4%}
+.foam-shore{animation:beach-foam 6.5s ease-in-out -2.2s infinite;--surge:19%;--slide:1.2%}
+.water-glint{animation:beach-glint 6s ease-in-out infinite}
+@keyframes beach-sway{
+  16%{transform:rotate(calc(var(--sway) * -.52))}
+  39%{transform:rotate(var(--sway))}
+  57%{transform:rotate(calc(var(--sway) * -.82))}
+  79%{transform:rotate(calc(var(--sway) * .55))}
+}
 @keyframes beach-cloud{50%{transform:translateX(var(--drift))}}
-@keyframes beach-foam{0%,100%{opacity:0;transform:translate(0,-4%)}45%{opacity:.85}85%{opacity:0;transform:translate(var(--slide),var(--surge))}}
+@keyframes beach-foam{
+  0%,100%{opacity:0;transform:translate(0,-8%)}
+  30%{opacity:1;transform:translate(calc(var(--slide) * .45),0)}
+  71%{opacity:.7;transform:translate(calc(var(--slide) * .8),calc(var(--surge) * .72))}
+  89%{opacity:0;transform:translate(var(--slide),var(--surge))}
+}
+@keyframes beach-glint{
+  0%,100%{opacity:0;transform:translateY(-6%)}
+  35%{opacity:.8;transform:translateY(1%)}
+  65%{opacity:.48;transform:translateY(5%)}
+  89%{opacity:0;transform:translateY(9%)}
+}
 @media (prefers-reduced-motion:reduce){.beach-motion{display:none}}
 .cartoon-ambience{z-index:0}
 .cartoon-effects{z-index:125}
