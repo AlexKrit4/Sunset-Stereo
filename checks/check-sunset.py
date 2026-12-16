@@ -25,16 +25,24 @@ def book(mode, event):
     raise ValueError(event)
 
 
+BUSHES = {f"bush-{side}-{group}" for side in ("west", "east") for group in ("corner", "deck")}
+CLOUDS = {"cloud-west", "cloud-east", "cloud-mid-west", "cloud-mid-east", "cloud-high"}
+BEACH_ANIMATIONS = (
+    {("beach-sway", name) for name in BUSHES | {"palm-west", "palm-east"}}
+    | {("beach-cloud", name) for name in CLOUDS}
+    | {("beach-glint", "water-glint")}
+)
+
+
 def beach_poses(page, viewport, side=None):
     animations = page.evaluate("""() => document.getAnimations()
       .filter(a => a.effect.target.matches('.beach-layer'))
       .map(a => [a.animationName, a.effect.target.classList[1]])""")
-    assert set(map(tuple, animations)) == {
-        ("beach-sway", "palm-west"), ("beach-sway", "palm-east"), ("beach-glint", "water-glint")
-    }, animations
+    assert set(map(tuple, animations)) == BEACH_ANIMATIONS, animations
     fractions = {
         "beach-sway": (0, .39, .57, .16, .79, .275, .68),
         "beach-glint": (0, .35, .65, .89, .175, .50, .77),
+        "beach-cloud": (0, .34, .66, .49, .50, .2, .8),
     }
 
     def pose(selector, fractions):
@@ -57,7 +65,7 @@ def beach_poses(page, viewport, side=None):
     for index in range(max(map(len, fractions.values()))):
         rects = pose(".beach-layer", {name: steps[index] for name, steps in fractions.items()})
         for name, rect in rects.items():
-            if side and not name.startswith(f"palm-{side}"):
+            if side and name not in {f"palm-{side}", f"bush-{side}-corner", f"bush-{side}-deck"} | CLOUDS:
                 continue
             boxes.setdefault(name, []).append(rect)
         frames.append(Image.open(BytesIO(page.screenshot(
@@ -117,12 +125,12 @@ def beach_poses(page, viewport, side=None):
             for index, frame in enumerate(frames):
                 frame.crop(corner).save(screens / f"desktop-{corner_side}-corner-pose-{index}.png")
     if side:
-        assert set(visible) == {f"palm-{side}"}, visible
+        assert {f"palm-{side}", f"bush-{side}-corner", f"bush-{side}-deck"} <= set(visible), visible
     (screens / f"beach-{viewport}-edge-audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     print(f"Beach {viewport} extreme crops and plate: {', '.join(visible)}.", flush=True)
 
 
-def check_crown_assets(page):
+def check_beach_assets(page):
     assets = page.locator(".beach-art img").evaluate_all("(images) => images.map(image => image.currentSrc)")
     urls = {url.split("/")[-1].split("?")[0]: url for url in assets}
 
@@ -134,15 +142,23 @@ def check_crown_assets(page):
         x, y, _, _, px, py = manifest["layers"][crown]
         assert (x + px < manifest["size"][0] / 2) == (side == "west")
         assert y + py <= 0
-        for name in (crown, f"{crown}-joint"):
-            with urlopen(urls[f"{name}.png"], timeout=15) as response:
-                sprite = Image.open(BytesIO(response.read())).convert("RGBA")
-            assert sprite.size == tuple(manifest["layers"][name][2:4]), name
-            assert sprite.getchannel("A").getextrema() == (0, 255), name
-            contrast = Image.new("RGBA", sprite.size, "#ffe85e")
-            contrast.alpha_composite(sprite)
-            contrast.convert("RGB").save(screens / f"isolated-{name}.png")
-    print("Generated palm crowns and separate trunk caps loaded with transparent mattes.", flush=True)
+    assert set(manifest["layers"]) == {name for _, name in BEACH_ANIMATIONS} | {
+        "palm-west-joint", "palm-east-joint"
+    }
+    for name, layer in manifest["layers"].items():
+        if name == "water-glint":
+            continue
+        with urlopen(urls[f"{name}.png"], timeout=15) as response:
+            sprite = Image.open(BytesIO(response.read())).convert("RGBA")
+        assert sprite.size == tuple(layer[2:4]), name
+        minimum, maximum = sprite.getchannel("A").getextrema()
+        assert minimum == 0 and maximum >= 250, name
+        if name in BUSHES:
+            assert layer[5] >= layer[3] - 1, name
+        contrast = Image.new("RGBA", sprite.size, "#343652" if name in CLOUDS else "#ffe85e")
+        contrast.alpha_composite(sprite)
+        contrast.convert("RGB").save(screens / f"isolated-{name}.png")
+    print("Generated palms, bushes and clouds loaded with transparent mattes.", flush=True)
 
 
 chrome = os.environ.get("CHROMIUM_EXECUTABLE")
@@ -178,9 +194,10 @@ with sync_playwright() as pw:
     page.locator("#bootContinueBtn").click(timeout=45000)
     if page.locator(".intro").count():
         page.locator(".intro .cta").click()
-    page.wait_for_function("window.__baba && document.querySelectorAll('.beach-art img').length === 6", timeout=30000)
+    page.wait_for_function("count => window.__baba && document.querySelectorAll('.beach-art img').length === count",
+                           arg=len(BEACH_ANIMATIONS) + 3, timeout=30000)
     assert page.locator('.beach-layer[class*="-joint"]').count() == 2
-    check_crown_assets(page)
+    check_beach_assets(page)
     print("Spine clips:", page.evaluate("window.__baba.player.skeleton.data.animations.map(a => a.name)"), flush=True)
     assert page.evaluate("""() => {
       const { skeleton } = window.__baba.player;
@@ -219,17 +236,25 @@ with sync_playwright() as pw:
     assert np.abs(rest_pixels - still_pixels).mean() < 2
     for region, clip in clips.items():
         page.screenshot(path=screens / f"beach-{region}-rest.png", clip=clip)
-    assert page.evaluate("""() => {
+    motion_checks = page.evaluate("""() => {
       const animations = document.getAnimations().filter(a => a.effect.target.matches('.beach-layer'));
-      return animations.length === 3 && animations.every(a => {
+      return animations.map(a => {
         a.pause();
         const { delay, duration } = a.effect.getTiming();
-        a.currentTime = delay;
+        a.currentTime = delay + duration;
         const before = getComputedStyle(a.effect.target).transform;
-        a.currentTime = delay + duration * .35;
-        return before !== getComputedStyle(a.effect.target).transform;
+        a.currentTime = delay + duration * 1.35;
+        const moves = before !== getComputedStyle(a.effect.target).transform;
+        let wrapOpacity = null;
+        if (a.animationName === 'beach-cloud') {
+          a.currentTime = delay + duration * 1.495;
+          wrapOpacity = +getComputedStyle(a.effect.target).opacity;
+        }
+        return [a.effect.target.classList[1], moves, wrapOpacity];
       });
     }""")
+    assert len(motion_checks) == len(BEACH_ANIMATIONS), motion_checks
+    assert all(moves and (opacity is None or opacity <= .001) for _, moves, opacity in motion_checks), motion_checks
     for region, clip in clips.items():
         page.screenshot(path=screens / f"beach-{region}-moving.png", clip=clip)
     beach_poses(page, "desktop")
@@ -252,7 +277,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 1600, "height": 900})
     page.evaluate("document.getAnimations().filter(a => a.effect.target.matches('.beach-layer')).forEach(a => a.play())")
     scenery_only.evaluate("(style) => style.remove()")
-    print("Generated crowns and water glint animate independently; reduced motion shows the matching still.", flush=True)
+    print("Palms, bushes, clouds and water glint animate independently; reduced motion shows the matching still.", flush=True)
     page.screenshot(path=screens / "sunset-background-and-idle.png")
     print("Scene ready; motion layers and Spine loaded.", flush=True)
 

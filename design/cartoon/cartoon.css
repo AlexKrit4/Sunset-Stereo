@@ -6,7 +6,7 @@
 html.cartoon-ui{
   --ink:#291833;--cream:#fff1ce;--amber:#ffc05d;--pink:#f875bd;
   --aqua:#6be2d0;--panel:#362044;--panel-light:#573064;
-  --beach-still:url('./beach-still.webp');
+  --beach-still:url('./beach-still.webp?v=2');
   background:#6a3b72 var(--beach-still) center center/cover no-repeat fixed;
   color-scheme:dark;
 }
@@ -228,6 +228,23 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
 .water-glint{animation:beach-glint 6s ease-in-out infinite}
+.beach-layer[class*="bush-"]{z-index:3;animation:beach-sway var(--cycle) ease-in-out var(--start,0s) infinite}
+.bush-west-deck{--cycle:12s;--sway:2.8deg}
+.bush-east-deck{--cycle:14s;--sway:-2.6deg;--start:-2s}
+.bush-west-corner{--cycle:12s;--sway:4deg;--start:-.8s}
+.bush-east-corner{--cycle:14s;--sway:-3.7deg;--start:-2.7s}
+.beach-layer[class*="cloud-"]{animation:beach-cloud var(--cycle) linear var(--start,0s) infinite}
+.cloud-west{--cycle:86s;--drift:20%;--start:-8s}
+.cloud-east{--cycle:95s;--drift:16%;--start:-65s}
+.cloud-mid-west{--cycle:119s;--drift:23%;--start:-26s}
+.cloud-mid-east{--cycle:128s;--drift:21%;--start:-7s}
+.cloud-high{--cycle:154s;--drift:12%;--start:-98s}
+@keyframes beach-cloud{
+  0%,100%{transform:translateX(0);opacity:1}
+  34%,66%{opacity:1}
+  49%{transform:translateX(var(--drift));opacity:0}
+  50%{transform:translateX(calc(-1 * var(--drift)));opacity:0}
+}
 @keyframes beach-sway{
   16%{transform:rotate(calc(var(--sway) * -.52))}
   39%{transform:rotate(var(--sway))}

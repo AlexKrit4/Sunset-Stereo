@@ -5,14 +5,15 @@ Apply `index.html` and the runtime files under `design/` to the existing
 `sunset-stereo-redesign` static distribution. Keep its `assets/`, `vps/`,
 Spine player and atlas/texture, fonts and other design assets in place.
 
-- **Beach:** `design/cartoon/beach-motion.js` places two separately generated
-  palm crowns over a generated beach plate. CSS sways each crown around its
-  trunk and animates the sun's reflection. Clouds and foam are painted into
-  the plate; a still of the same scene is the reduced-motion and load fallback.
+- **Beach:** `design/cartoon/beach-motion.js` places separate palm crowns,
+  foreground bushes and clouds over a generated beach plate. CSS sways the
+  foliage around its roots, drifts the clouds and animates the sun's reflection.
+  A still of the same scene is the reduced-motion and load fallback.
   Rebuild the plate, sprites and placement data with
   `python design/cartoon/build-generated-beach.py /path/to/generated-assets`
   (Pillow, NumPy and OpenCV). The directory must contain
-  `plate-gen-169.png`, `palm-west-gen.png` and `palm-east-gen.png`.
+  `plate2-gen.png`, `palm-west-gen.png`, `palm-east-gen.png`,
+  `bush-big-gen.png`, `bush-small-gen.png` and `clouds-blue-gen.png`.
 - **Spine:** `design/baba/build-timelines.py` applies the authored timelines to
   `baba.json`. The shipped runtime remains Spine Web Player 3.8.
 - **Coins:** `art/sunset-coin.blend` has the double-sided token and its 24-frame

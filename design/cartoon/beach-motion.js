@@ -4,7 +4,7 @@ scene.className = 'beach-motion';
 scene.setAttribute('aria-hidden', 'true');
 let requested = false;
 
-const asset = name => new URL(`./${name}?v=9`, import.meta.url);
+const asset = name => new URL(`./${name}?v=10`, import.meta.url);
 
 function image(name, className) {
   const sprite = new Image();
@@ -39,7 +39,7 @@ async function mount() {
     scene.append(art);
     document.body.prepend(scene);
   } catch {
-    // Leave the original background in place if an asset cannot be loaded.
+    // Leave the still background in place if an asset cannot be loaded.
   }
 }
 

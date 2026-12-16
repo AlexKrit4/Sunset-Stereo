@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 
 directory = Path(__file__).parent
 inputs = Path(sys.argv[1])
-plate = Image.open(inputs / "plate-gen-169.png").convert("RGB")
+plate = Image.open(inputs / "plate2-gen.png").convert("RGB")
 width, height = 3408, 1917
 scale = width / plate.width
 plate = plate.resize((width, height), Image.Resampling.LANCZOS)
@@ -60,6 +60,57 @@ def crown(side, root, target, cap_outline, lean=0):
     save(f"palm-{side}-joint", align(cap), origin, static=True)
 
 
+def foregrounds(source, minimum_area):
+    alpha = source[..., 3]
+    count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha >= 32).astype(np.uint8))
+    for label in range(1, count):
+        if stats[label, cv2.CC_STAT_AREA] < minimum_area:
+            continue
+        subject = np.uint8(labels == label)
+        edge = cv2.dilate(subject, np.ones((3, 3), np.uint8)) != 0
+        sprite = source.copy()
+        sprite[..., 3][~edge] = 0
+        yield Image.fromarray(sprite).crop(Image.fromarray(sprite[..., 3]).getbbox())
+
+
+def white_matte(path):
+    rgb = np.array(Image.open(path).convert("RGB"), dtype=np.float32)
+    background = np.median(rgb[0], axis=0)
+    dark = np.min(rgb, axis=2) < 225
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(dark.astype(np.uint8))
+    subject = labels == (1 + np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    core = cv2.erode(subject.astype(np.uint8), np.ones((5, 5), np.uint8)) != 0
+    _, nearest = cv2.distanceTransformWithLabels(
+        (~core).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
+    )
+    foreground = rgb[core][nearest - 1]
+    ink = foreground - background
+    alpha = np.clip(((rgb - background) * ink).sum(axis=2) /
+                    np.maximum((ink ** 2).sum(axis=2), 1), 0, 1)
+    alpha[core] = 1
+    alpha[cv2.dilate(subject.astype(np.uint8), np.ones((5, 5), np.uint8)) == 0] = 0
+    rgb[~core] = foreground[~core]
+    return np.dstack((rgb, np.round(alpha * 255))).astype(np.uint8)
+
+
+def place(name, sprite, x, y, w, *, flip=False, bush=False):
+    if flip:
+        sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    sprite = sprite.resize((round(w * scale), round(w * scale * sprite.height / sprite.width)),
+                           Image.Resampling.LANCZOS)
+    origin = round(x * scale), round(y * scale)
+    pivot = (origin[0] + sprite.width // 2, origin[1] + sprite.height) if bush else None
+    save(name, sprite, origin, pivot, static=not bush)
+
+
+clouds = list(foregrounds(np.array(Image.open(inputs / "clouds-blue-gen.png").convert("RGBA")), 10000))
+for name, sprite, x, y, w, flip in zip(
+    ("cloud-west", "cloud-east", "cloud-mid-west", "cloud-mid-east", "cloud-high"),
+    clouds, (225, 1055, 300, 1002, 550), (219, 217, 138, 146, 100),
+    (334, 309, 225, 225, 405), (False, True, False, True, False), strict=True
+):
+    place(name, sprite, x, y, w, flip=flip)
+
 crown("west", (780, 344), (250, -8), [(755,192),(782,194),(798,207),(803,297),
       (799,343),(782,350),(754,338),(754,285),(751,230)])
 crown("east", (769, 373), (1330, -18), [(750,356),(776,356),(807,371),(813,389),
@@ -74,6 +125,16 @@ warm *= np.clip((surf[..., 1] - 96) / 155, 0, 1)
 envelope = np.clip(1 - xx ** 2, 0, 1) ** 2 * np.clip(1 - yy ** 2, 0, 1) ** 2
 glint = np.dstack((np.clip(surf + [24, 35, 48], 0, 255), 125 * warm * envelope))
 save("water-glint", Image.fromarray(glint.astype(np.uint8)), (x0, y0))
+
+big, = foregrounds(white_matte(inputs / "bush-big-gen.png"), 10000)
+small, = foregrounds(np.array(Image.open(inputs / "bush-small-gen.png").convert("RGBA")), 10000)
+for name, sprite, x, y, w, flip in (
+    ("bush-west-deck", small, 120, 579, 167, False),
+    ("bush-east-deck", small, 1252, 575, 173, True),
+    ("bush-west-corner", big, -117, 615, 363, False),
+    ("bush-east-corner", big, 1311, 619, 353, True),
+):
+    place(name, sprite, x, y, w, flip=flip, bush=True)
 
 still.convert("RGB").save(directory / "beach-still.webp", quality=93, method=6)
 (directory / "beach-layers.json").write_text(json.dumps({"size": [width, height], "layers": layers}, indent=2) + "\n")
