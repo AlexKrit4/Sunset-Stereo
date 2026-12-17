@@ -1,0 +1,394 @@
+@font-face{font-family:StereoUI;src:url('../outfit-regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:StereoUI;src:url('../outfit-semibold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:StereoUI;src:url('../outfit-bold.ttf') format('truetype');font-weight:700 900;font-display:swap}
+
+/* One palette, shared by the illustrated scenery, cabinet and controls. */
+html.cartoon-ui{
+  --ink:#291833;--cream:#fff1ce;--amber:#ffc05d;--pink:#f875bd;
+  --aqua:#6be2d0;--panel:#362044;--panel-light:#573064;
+  background:#6a3b72 url('./beach-scene6.jpg') center center/cover no-repeat fixed;
+  color-scheme:dark;
+}
+html.cartoon-ui body{background:transparent;color:var(--cream);font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui::before{display:none}
+html.cartoon-ui #app{position:relative;z-index:1}
+html.cartoon-ui button{font-family:StereoUI,Arial,sans-serif;transition:transform .13s ease,box-shadow .13s ease,filter .13s ease,background-color .18s ease}
+html.cartoon-ui button:not(:disabled):hover{filter:brightness(1.08)}
+html.cartoon-ui button:not(:disabled):active{transform:translateY(2px)}
+html.cartoon-ui button:focus-visible{outline:3px solid #9efaea!important;outline-offset:5px}
+html.cartoon-ui button:disabled{filter:saturate(.65)}
+html.cartoon-ui .cabinet{max-width:1640px;padding:14px 26px 20px;gap:14px;background:none}
+html.cartoon-ui .play-area{padding:116px 0 14px}
+html.cartoon-ui .play-row{width:min(calc(100% - 52px),calc((100dvh - 280px)*1.5),970px)}
+html.cartoon-ui .masthead{width:360px;height:130px;top:-133px;z-index:4}
+html.cartoon-ui .masthead img{filter:drop-shadow(0 6px 0 #29183325);width:100%;height:100%}
+
+/* Deep enamel sides, a warm illuminated rim and a quiet reel well. */
+html.cartoon-ui .frame{
+  isolation:isolate;aspect-ratio:1.5;padding:17px;border:4px solid var(--ink);
+  border-radius:25px;
+  background:linear-gradient(135deg,#ffe5a0 0%,#ffca6e 25%,#ed884e 58%,#e26775 80%,#ffc67c 100%);
+  box-shadow:0 0 0 2px #ffe9bb,0 8px 0 #843e64,0 13px 0 var(--ink),0 18px 32px #2c17354d,inset 0 3px 0 #fff1bd;
+}
+html.cartoon-ui .frame::before{
+  inset:12px;border:3px solid #271831;border-radius:15px;
+  background:linear-gradient(160deg,#382240,#24172f 65%);
+  box-shadow:inset 0 4px 0 #0e0b1a70,0 1px 0 #ffdf9b;
+}
+html.cartoon-ui .frame::after{
+  inset:3px;border:2px solid #fff0c799;border-bottom-color:#904763;
+  border-radius:18px;background:none;box-shadow:none;
+}
+html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:linear-gradient(#30203e,#22182e)}
+html.cartoon-ui .viewport canvas{image-rendering:auto;filter:none}
+.cartoon-trim{position:absolute;inset:0;z-index:3;pointer-events:none}
+.cartoon-bolt{position:absolute;width:8px;height:8px;border:2px solid #64304d;border-radius:50%;background:#fff1bc;box-shadow:inset 0 -2px #d09160}
+.cartoon-bolt:nth-child(1){left:4px;top:4px}
+.cartoon-bolt:nth-child(2){right:4px;top:4px}
+.cartoon-bolt:nth-child(3){left:4px;bottom:4px}
+.cartoon-bolt:nth-child(4){right:4px;bottom:4px}
+.cartoon-lights{position:absolute;top:3px;left:8%;width:84%;display:flex;justify-content:space-between}
+.cartoon-lights i{width:30px;height:4px;border-radius:4px;background:#fff5c2;box-shadow:0 1px #b4635a;opacity:.75}
+html.cartoon-ui[data-play-phase="spinning"] .cartoon-lights i{animation:stereo-led .7s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-90ms)}
+html.cartoon-ui .cabinet.feature .frame{
+  background:linear-gradient(145deg,#c2ffe1,#58d9bc 35%,#398f9e 66%,#ffcc74);
+  box-shadow:0 0 0 2px #e3ffda,0 8px 0 #285b68,0 13px 0 var(--ink),0 15px 36px #57eec53b;
+}
+html.cartoon-ui .cabinet.feature .frame::before{border-color:#173c43;background:#20333e}
+html.cartoon-ui .frame.stereo-win{animation:stereo-frame-win 850ms ease-out}
+
+/* Physical, readable controls, with enough space for currency amounts. */
+html.cartoon-ui .dock.svelte-ly1w2p{
+  width:min(1180px,100%);height:92px;min-height:92px;flex:0 0 92px;
+  padding:10px 20px;gap:18px;border:3px solid var(--ink);border-radius:24px;
+  background:linear-gradient(180deg,#6c3a76 0,#42284f 20%,#30203e 100%);
+  box-shadow:0 0 0 2px #d98ba0,0 6px 0 #20142e,inset 0 3px #a16194;
+  font-family:StereoUI,Arial,sans-serif;
+}
+html.cartoon-ui .dock .stat{min-width:100px;min-height:46px;display:flex;flex-direction:column;justify-content:center}
+html.cartoon-ui .dock .stat span,html.cartoon-ui .dock .stake-read span{font:700 10px/1.2 StereoUI,Arial,sans-serif;color:#e0bfd8;letter-spacing:.9px;margin-bottom:5px}
+html.cartoon-ui .dock .stat strong{font:700 24px/1.15 StereoUI,Arial,sans-serif;letter-spacing:-.5px;color:#fff7e7;font-variant-numeric:tabular-nums}
+html.cartoon-ui .dock .win strong{color:#d7c2dc}
+html.cartoon-ui .dock .win.lit strong{color:#ffe89d;text-shadow:0 2px #6d3854}
+html.cartoon-ui .dock .win.stereo-pop{animation:stereo-value-pop 600ms cubic-bezier(.2,.8,.2,1)}
+html.cartoon-ui .dock .extra strong{color:#9df2da}
+html.cartoon-ui .dock .stake{border:2px solid #25172f;border-radius:12px;background:#24182f;min-width:146px;height:56px;box-shadow:0 1px 0 #945786,inset 0 2px #160e2066}
+html.cartoon-ui .dock .stake-read{min-width:106px;padding:9px 12px}
+html.cartoon-ui .dock .stake-read strong{font:700 21px/1 StereoUI,Arial,sans-serif;color:#fff1ce;font-variant-numeric:tabular-nums}
+html.cartoon-ui .dock .chevrons{width:34px;border-left:1px solid #765180;background:#4b2c59}
+html.cartoon-ui .dock .chevrons button{min-height:26px;font-size:10px;color:#fff0cc}
+html.cartoon-ui .dock .chevrons button+button{border-top:1px solid #a8668a55}
+html.cartoon-ui .dock .menu{width:38px;height:42px;padding:10px 8px;border:2px solid #261731;border-radius:10px;background:#674073;box-shadow:inset 0 2px #97618d,0 3px #24182f;gap:4px}
+html.cartoon-ui .dock .menu span{height:3px;border-radius:3px;background:#ffe8b8}
+html.cartoon-ui .dock .provider{
+  width:104px;flex-basis:104px;height:64px;border:3px solid #43213b;border-radius:15px;
+  background:linear-gradient(#ffdf7b 0%,#ffb954 60%,#f68e4a);
+  box-shadow:inset 0 3px #fff0ae,0 4px 0 #a64d53,0 6px 0 #23172e;color:#4a263c;
+}
+html.cartoon-ui .slot-buy-label{font:400 20px/1 Racing,Arial,sans-serif;letter-spacing:0;text-shadow:0 1px #ffecac}
+html.cartoon-ui .dock .provider.armed,html.cartoon-ui .dock .provider.on{background:linear-gradient(#bdffc6,#6cdab6);border-color:#254b50;box-shadow:inset 0 3px #e2ffe0,0 4px #287569,0 6px #23172e;color:#244751}
+html.cartoon-ui .dock .spin{
+  width:96px;height:96px;flex-basis:96px;margin:-13px 0;border:4px solid #251b36;border-radius:50%;
+  background:radial-gradient(circle at 35% 22%,#c8ffbc 0%,#79e0af 47%,#42b79c 100%);
+  color:#264c4e;box-shadow:0 0 0 3px #c5f7ca,inset 0 4px 0 #e2ffcf,0 6px 0 3px #20383f;
+}
+html.cartoon-ui .dock .spin svg.arrows{width:65px;height:65px;filter:drop-shadow(0 2px 0 #e3ffd27a)}
+html.cartoon-ui .dock .spin:not(:disabled):hover{background:radial-gradient(circle at 35% 22%,#dcffbd,#6fdfaf 70%)}
+html.cartoon-ui .dock .spin:disabled{opacity:.8;filter:saturate(.8)}
+html.cartoon-ui[data-play-phase="spinning"] .dock .spin svg.arrows{animation:stereo-turn 1.05s linear infinite}
+html.cartoon-ui .dock .spin .remain{font:700 28px StereoUI,Arial,sans-serif;color:#21434b}
+html.cartoon-ui .dock .side{gap:8px}
+html.cartoon-ui .dock .circle{width:38px;height:42px;border:2px solid #271a36;border-radius:12px;background:#674073;color:#fff0cf;box-shadow:inset 0 2px #916293,0 3px #21162c}
+html.cartoon-ui .dock .circle svg{width:23px;height:23px}
+html.cartoon-ui .dock .circle.on{background:#528c88;color:#efffbd;box-shadow:inset 0 2px #87c5ac,0 3px #21162c}
+html.cartoon-ui .banner.show{bottom:129px;border:2px solid #321d3b;background:#392343f2;border-radius:14px;color:#ffe9b2;box-shadow:0 3px #27172e;font:600 14px/1.4 StereoUI,Arial,sans-serif}
+
+/* Menus, rules, feature selection and confirmation share the same materials. */
+html.cartoon-ui .dock .tray,html.cartoon-ui .dock .autoplay{
+  border:3px solid #2b1a36;border-radius:18px;background:linear-gradient(#694071,#392647);
+  box-shadow:0 0 0 2px #d68a9f,0 9px 24px #180c274f,inset 0 2px #ad6e9c;
+  padding:14px;
+}
+html.cartoon-ui .dock .tray{left:134px;bottom:calc(100% + 18px)}
+html.cartoon-ui .dock .autoplay{bottom:calc(100% + 18px)}
+html.cartoon-ui .dock .tray button,html.cartoon-ui .dock .count{border:2px solid #302038;border-radius:9px;background:#805184;color:#fff0d6;font:700 13px StereoUI,Arial,sans-serif;min-height:44px}
+html.cartoon-ui .dock .count.on,html.cartoon-ui .dock .autoplay .go{background:linear-gradient(#ffdf87,#ffad54);color:#47263c;border:2px solid #3a2138;border-radius:10px;box-shadow:0 3px #20152e;min-height:44px;font:700 13px StereoUI,Arial,sans-serif}
+html.cartoon-ui .dock .auto-kicker,html.cartoon-ui .dock .auto-title{font-family:StereoUI,Arial,sans-serif;color:#fff0cf}
+html.cartoon-ui :is(.scrim,.confirm-scrim){background:#1f1533b8;backdrop-filter:blur(5px);padding:24px;touch-action:pan-y}
+html.cartoon-ui :is(.sheet,.confirm){border:4px solid #2c1938;border-radius:24px;background:linear-gradient(150deg,#67406e,#34233f 75%);box-shadow:0 0 0 2px #ffd79e,0 10px 0 #20132f,0 20px 50px #120b2866;color:#ffefd9;padding:30px;font-family:StereoUI,Arial,sans-serif;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#b66d9b #33213e}
+html.cartoon-ui :is(.sheet,.confirm) h2{font:400 30px/1.15 Racing,Arial,sans-serif;color:#ffe0a0;text-shadow:0 2px #4a2848}
+html.cartoon-ui .sheet h3{font:700 19px/1.2 StereoUI,Arial,sans-serif;color:#fbc1d9}
+html.cartoon-ui :is(.sheet,.confirm) p,html.cartoon-ui .sheet li{font-family:StereoUI,Arial,sans-serif;line-height:1.55;color:#f5e3ed}
+html.cartoon-ui .pays li{padding:10px;border:1px solid #a36a9266;border-radius:12px;background:#261a353d;gap:12px}
+html.cartoon-ui .pays img{width:60px;height:60px;object-fit:contain}
+html.cartoon-ui :is(.sheet button,.confirm .go,.confirm .ghost,.bonus-intro button,.maxwin .continue){
+  border:2px solid #3a2037;border-radius:12px;background:linear-gradient(#ffde86,#ffa957);
+  color:#49263b;box-shadow:inset 0 2px #fff0af,0 4px #2b1838;min-height:48px;font:700 14px StereoUI,Arial,sans-serif;
+}
+html.cartoon-ui .confirm .ghost{background:#86587f;color:#fff0da;box-shadow:inset 0 2px #ad7b9d,0 4px #2b1838}
+html.cartoon-ui .shop{width:min(880px,100%);padding:8px}
+html.cartoon-ui .shop .grid{gap:20px}
+html.cartoon-ui .shop .card{
+  border:4px solid #2b1939;border-radius:22px;background:linear-gradient(#6b3b78,#382444);
+  box-shadow:0 0 0 2px #d68b9f,0 7px #24172f;overflow:hidden;
+}
+html.cartoon-ui .shop .card.live{outline:3px solid #a6f1ce;outline-offset:4px}
+html.cartoon-ui .shop .art{height:180px;background:radial-gradient(ellipse at 50% 60%,#f9b56399,transparent 67%),linear-gradient(#74447b,#482952);border-bottom:3px solid #2b1939}
+html.cartoon-ui .shop .art.bonus{background:radial-gradient(ellipse at 50% 60%,#ffce8099,transparent 65%),linear-gradient(#945b7a,#65345b)}
+html.cartoon-ui .shop .art.wildbonus{background:radial-gradient(ellipse at 50% 60%,#5be4bb88,transparent 65%),linear-gradient(#526c7a,#3d3b5a)}
+html.cartoon-ui .shop .art img{filter:drop-shadow(0 6px 2px #25163344)}
+html.cartoon-ui .shop .body{padding:20px;font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui .shop h3{font:400 21px/1.15 Racing,Arial,sans-serif;color:#ffe6b3;min-height:46px}
+html.cartoon-ui .shop .price{font:700 34px/1.1 StereoUI,Arial,sans-serif;color:#fff0bd;margin:12px 0 18px}
+html.cartoon-ui .shop .bolts{color:#9fe9d4;font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui .shop :is(.purchase,.activate){border:2px solid #30203a;border-radius:12px;background:linear-gradient(#ffde86,#ffa957);min-height:46px;color:#48283d;box-shadow:inset 0 2px #fff0af,0 3px #21152b;font:700 13px StereoUI,Arial,sans-serif}
+html.cartoon-ui .shop .activate.on{background:linear-gradient(#b7f9d1,#69ccaf);border-color:#27474c}
+html.cartoon-ui .shop .close{top:18px;right:18px;width:48px;height:48px;border:3px solid #301a39;background:#ffb274;color:#40243c;box-shadow:0 3px #23162d;font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui :is(.shop,.sheet,.confirm,.dock .autoplay,.dock .tray){animation:stereo-panel-in .3s cubic-bezier(.2,.8,.2,1) both}
+html.cartoon-ui .shop .card:nth-child(2){animation:stereo-panel-in .4s .035s both}
+html.cartoon-ui .shop .card:nth-child(3){animation:stereo-panel-in .4s .07s both}
+
+/* The first screen is an illustrated title card, retaining the real loader. */
+html.cartoon-ui .boot{
+  background:linear-gradient(#28183e24,#28183e7a),url('./beach-scene6.jpg') center/cover;
+  padding:30px;color:#fff1d9;
+}
+html.cartoon-ui .boot .card{width:min(620px,100%);max-width:100%;min-width:0;padding:22px 24px 30px;gap:16px;border:3px solid #2d193c;border-radius:30px;background:linear-gradient(145deg,#714478e8,#352241ef);box-shadow:0 0 0 2px #ffd9a1,0 10px 0 #281b36,0 20px 60px #21102f55}
+html.cartoon-ui .boot .preview{width:min(460px,75vw);aspect-ratio:720/260;max-height:24dvh;object-fit:contain}
+html.cartoon-ui .boot .pct{position:static;font:700 16px/1 StereoUI,Arial,sans-serif;letter-spacing:1px;color:#ffe8b8;margin:0}
+html.cartoon-ui .boot .status{font:600 14px StereoUI,Arial,sans-serif;color:#ffd7d9;margin:0;text-align:center}
+html.cartoon-ui .boot #bootContinueBtn{position:static;transform:none;margin:0;min-width:224px;min-height:54px;border:3px solid #321c39;border-radius:15px;background:linear-gradient(#c3ffd0,#69d1af);color:#24454b;box-shadow:inset 0 3px #e9ffda,0 5px #2d4a51;font:700 16px StereoUI,Arial,sans-serif;letter-spacing:1px}
+html.cartoon-ui .boot #bootContinueBtn:active{transform:translateY(2px)}
+html.cartoon-ui .boot .replay-info{margin:0;gap:26px}
+html.cartoon-ui .boot .replay-info dd{font:700 22px StereoUI,Arial,sans-serif}
+.cartoon-boot-icons{display:flex;justify-content:center;align-items:center;gap:0;min-height:120px;pointer-events:none}
+.cartoon-boot-icons img{width:115px;height:115px;object-fit:contain;filter:drop-shadow(0 7px 0 #25172e40)}
+.cartoon-boot-icons img:first-child{transform:rotate(-12deg)}
+.cartoon-boot-icons img:nth-child(2){width:140px;height:140px;margin:0 -5px;transform:rotate(8deg)}
+.cartoon-boot-icons img:last-child{transform:rotate(10deg)}
+.cartoon-studio{display:block;width:112px;height:28px;object-fit:contain;opacity:.85}
+.cartoon-loading-track{width:65%;max-width:270px;height:9px;background:#22172f;border:2px solid #1f142b;border-radius:8px;box-shadow:0 1px #a66b92;overflow:hidden}
+.cartoon-loading-track::after{content:"";display:block;height:100%;width:var(--load-progress,0%);background:linear-gradient(90deg,#ffc369,#a9f0bf);border-radius:4px;transition:width .2s ease}
+
+/* Feature introduction and wins use the same thick, clear illustrated treatment. */
+html.cartoon-ui .intro{background:linear-gradient(#2c183c55,#23172cbb),url('./beach-scene6.jpg') center/cover;padding:160px 24px 100px;gap:25px}
+html.cartoon-ui .intro .logo{left:50%!important;top:max(16px,4vh)!important;transform:translateX(-50%)!important;width:360px!important;height:130px!important;filter:drop-shadow(0 6px 0 #21172b44)}
+html.cartoon-ui .intro .cards{max-width:1030px;gap:22px;align-items:stretch}
+html.cartoon-ui .intro .card{padding:25px 24px;min-height:280px;border:3px solid #301d3d;border-radius:24px;background:linear-gradient(140deg,#74517bd9,#3f294ae8);box-shadow:0 0 0 2px #e0a2b0,0 7px #281b38;gap:18px;animation:stereo-panel-in .5s both}
+html.cartoon-ui .intro .card.center{scale:1}
+html.cartoon-ui .intro .card:nth-child(2){animation-delay:80ms}
+html.cartoon-ui .intro .card:nth-child(3){animation-delay:160ms}
+html.cartoon-ui .intro .icons{min-height:80px}
+html.cartoon-ui .intro .icons img{width:68px;filter:drop-shadow(0 4px 0 #27172e44)}
+html.cartoon-ui .intro h2{font:400 29px/1.1 Racing,Arial,sans-serif;color:#ffe5a7;text-shadow:0 3px #3b203e}
+html.cartoon-ui .intro .card p{font:600 15px/1.5 StereoUI,Arial,sans-serif;color:#ffefde}
+html.cartoon-ui .intro .card .max{font:400 56px/1.15 Racing,Arial,sans-serif;color:#ffe28d;text-shadow:0 4px #85445e}
+html.cartoon-ui .intro .cta{left:50%;right:auto;width:max-content;max-width:90%;transform:translateX(-50%);padding:12px 24px;border:2px solid #a46b91;border-radius:14px;background:#362340e8;font:700 15px StereoUI,Arial,sans-serif;letter-spacing:1px;bottom:6vh;color:#fff1d5;animation:stereo-invite 2.8s ease-in-out infinite}
+html.cartoon-ui .bonus-intro{background:#271831bf;border-radius:10px}
+html.cartoon-ui .bonus-intro .card{border:3px solid #2c193b;border-radius:24px;background:linear-gradient(#91577f,#402444);box-shadow:0 0 0 2px #ffda9b,0 8px #21152d}
+html.cartoon-ui .bonus-intro h2{color:#ffe0a0;text-shadow:0 3px #46243f}
+html.cartoon-ui .bonus-intro p{font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui .spin-win .amount{font:400 clamp(38px,8vw,90px)/1.1 Racing,Arial,sans-serif;letter-spacing:-1px;color:#ffe2a0;-webkit-text-stroke:1px #6a3450;paint-order:stroke fill;text-shadow:0 3px #652d50,0 6px 0 #24182d,0 10px 22px #21132eaa}
+html.cartoon-ui .spin-win .ways{font:700 17px StereoUI,Arial,sans-serif;color:#ffeaca}
+html.cartoon-ui :is(.bigwin,.maxwin){background:radial-gradient(ellipse at center,#a55c8755,#241334ee 78%);backdrop-filter:blur(4px)}
+html.cartoon-ui :is(.bigwin,.maxwin) .title{font-family:Racing,Arial,sans-serif;color:#ffd581;letter-spacing:1px;text-shadow:0 4px #a8476c,0 8px #271431}
+html.cartoon-ui :is(.bigwin,.maxwin) .amount{font-family:Racing,Arial,sans-serif;font-weight:400;color:#fff1b2;text-shadow:0 5px #9d456b,0 9px #291632}
+html.cartoon-ui .bonus-scene{background:radial-gradient(ellipse,#8b4772,#35213e 75%);font-family:StereoUI,Arial,sans-serif}
+html.cartoon-ui .bonus-scene__content{max-width:min(680px,95vw)}
+html.cartoon-ui .bonus-scene__title{font-family:Racing,Arial,sans-serif;color:#ffe1a0;text-shadow:0 4px #9a4267,0 7px #25162f}
+html.cartoon-ui .bonus-scene__value{font-family:Racing,Arial,sans-serif;font-weight:400;color:#fff0b7;text-shadow:0 4px #9a4267,0 7px #25162f}
+html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16px;background:linear-gradient(#b9ffce,#6dd3b5);color:#244a50;box-shadow:inset 0 3px #eaffdb,0 5px #213f49;font-family:StereoUI,Arial,sans-serif}
+
+.cartoon-ambience,.cartoon-effects{position:fixed;inset:0;overflow:hidden;pointer-events:none;contain:strict}
+.cartoon-ambience{z-index:0}
+.cartoon-effects{z-index:125}
+.cartoon-ambience i{position:absolute;left:7%;top:42%;width:7px;height:7px;background:#fff5bf;border-radius:50%;opacity:0;animation:stereo-drift 9s ease-in-out infinite}
+.cartoon-ambience i:nth-child(2){left:91%;top:45%;animation-delay:-4s}
+.cartoon-ambience i:nth-child(3){left:17%;top:74%;animation-delay:-7s;width:4px;height:4px}
+.cartoon-ambience i:nth-child(4){left:86%;top:80%;animation-delay:-2s;width:4px;height:4px}
+.cartoon-spark{position:absolute;width:var(--size,10px);height:var(--size,10px);background:var(--spark-color,#ffdf84);clip-path:polygon(50% 0,62% 33%,100% 50%,64% 62%,50% 100%,36% 64%,0 50%,35% 35%);animation:stereo-spark 950ms cubic-bezier(.15,.5,.35,1) both}
+html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.cartoon-lights i,.spin svg.arrows){animation-play-state:paused!important}
+@keyframes stereo-turn{to{transform:rotate(360deg)}}
+@keyframes stereo-led{to{opacity:.25}}
+@keyframes stereo-panel-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes stereo-value-pop{30%{transform:translateY(-3px) scale(1.05)}}
+@keyframes stereo-frame-win{20%{filter:brightness(1.14)}to{filter:none}}
+@keyframes stereo-invite{50%{opacity:.6}}
+@keyframes stereo-drift{0%,100%{opacity:0;transform:translate(0,10px)}30%,65%{opacity:.65}90%{opacity:0;transform:translate(12px,-55px)}}
+@keyframes stereo-spark{0%{opacity:0;transform:translate(0,0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(150deg) scale(.2)}}
+
+@media(max-width:1100px){
+ html.cartoon-ui .cabinet{padding-left:18px;padding-right:18px}
+ html.cartoon-ui .dock.svelte-ly1w2p{gap:12px;padding:10px 14px}
+ html.cartoon-ui .dock .stat{min-width:80px}
+ html.cartoon-ui .dock .stat strong{font-size:21px}
+ html.cartoon-ui .dock .provider{width:94px;flex-basis:94px}
+ html.cartoon-ui .dock .stake{min-width:132px}
+ html.cartoon-ui .dock .stake-read{min-width:96px;padding:9px}
+ html.cartoon-ui .dock .spin{width:86px;height:86px;flex-basis:86px}
+ html.cartoon-ui .dock .side{gap:5px}
+ html.cartoon-ui .dock .circle{width:34px}
+}
+@media(max-height:720px) and (min-width:721px){
+ html.cartoon-ui .cabinet{padding:10px 18px 16px;gap:10px}
+ html.cartoon-ui .play-area{padding:94px 0 12px}
+ html.cartoon-ui .play-row{width:min(calc(100% - 48px),calc((100dvh - 231px)*1.5),970px)}
+ html.cartoon-ui .masthead{width:280px;height:101px;top:-105px}
+ html.cartoon-ui .frame{padding:13px;border-radius:20px}
+ html.cartoon-ui .frame::before{inset:9px;border-radius:12px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:78px;min-height:78px;flex-basis:78px;border-radius:20px}
+ html.cartoon-ui .dock .provider{height:54px}
+ html.cartoon-ui .slot-buy-label{font-size:18px}
+ html.cartoon-ui .dock .spin{width:80px;height:80px;flex-basis:80px}
+ html.cartoon-ui .dock .spin svg.arrows{width:54px;height:54px}
+ html.cartoon-ui .dock .stake{height:52px}
+ html.cartoon-ui .banner.show{bottom:112px}
+}
+@media(max-width:720px) and (min-height:501px){
+ html.cartoon-ui{background-image:url('./beach-scene6.jpg');background-position:center}
+ html.cartoon-ui .cabinet{padding:max(10px,env(safe-area-inset-top)) 10px max(14px,env(safe-area-inset-bottom));gap:12px}
+ html.cartoon-ui .play-area{padding:102px 0 18px}
+ html.cartoon-ui .play-row{width:100%;max-width:620px}
+ html.cartoon-ui .masthead{width:280px;height:104px;top:-111px}
+ html.cartoon-ui .frame{padding:9px;border:3px solid var(--ink);border-radius:18px;box-shadow:0 0 0 1px #ffe9bb,0 6px #843e64,0 9px var(--ink),0 14px 25px #2c17354d}
+ html.cartoon-ui .frame::before{inset:5px;border-width:2px;border-radius:10px}
+ html.cartoon-ui .frame::after{inset:2px;border-radius:13px;border-width:1px}
+ html.cartoon-ui .viewport{border-radius:5px}
+ .cartoon-bolt{width:5px;height:5px;border-width:1px}
+ .cartoon-lights{top:2px;left:10%;width:80%}
+ .cartoon-lights i{height:2px;width:16px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:162px;min-height:162px;flex-basis:162px;grid-template-columns:30px minmax(62px,1fr) minmax(62px,1fr) 94px;grid-template-rows:48px 78px;gap:10px 7px;padding:11px 10px;border-radius:22px}
+ html.cartoon-ui .dock .stat{min-width:0;min-height:40px}
+ html.cartoon-ui .dock .stat span{font-size:8px;letter-spacing:.4px;margin-bottom:5px}
+ html.cartoon-ui .dock .stat strong{font-size:17px;letter-spacing:-.6px}
+ html.cartoon-ui .dock .menu{width:28px;height:38px;padding:8px 5px;gap:4px}
+ html.cartoon-ui .dock .menu span{height:2px}
+ html.cartoon-ui .dock .stake{width:94px;min-width:0;height:47px;border-radius:10px}
+ html.cartoon-ui .dock .stake-read{padding:8px 6px;min-width:0}
+ html.cartoon-ui .dock .stake-read span{font-size:7px;letter-spacing:0;margin-bottom:5px}
+ html.cartoon-ui .dock .stake-read strong{font-size:16px}
+ html.cartoon-ui .dock .chevrons{width:23px}
+ html.cartoon-ui .dock .chevrons button{font-size:7px;min-height:22px}
+ html.cartoon-ui .dock .provider{width:112px;height:57px;border-radius:14px}
+ html.cartoon-ui .slot-buy-label{font-size:19px}
+ html.cartoon-ui .dock .spin{width:76px;height:76px;flex-basis:76px;margin:0;border-width:3px}
+ html.cartoon-ui .dock .spin svg.arrows{width:54px;height:54px}
+ html.cartoon-ui .dock .side{gap:8px}
+ html.cartoon-ui .dock .circle{width:36px;height:42px}
+ html.cartoon-ui .dock .circle svg{width:22px;height:22px}
+ html.cartoon-ui .dock .extra{background:#493052;border-radius:8px;padding:0 4px}
+ html.cartoon-ui .dock .tray{left:0}
+ html.cartoon-ui .banner.show{bottom:196px;font-size:12px;max-width:85%}
+ html.cartoon-ui :is(.scrim,.confirm-scrim){padding:64px 14px 24px}
+ html.cartoon-ui .shop{padding:3px}
+ html.cartoon-ui .shop .grid{gap:16px}
+ html.cartoon-ui .shop .card{border-width:3px;border-radius:18px;min-height:163px}
+ html.cartoon-ui .shop .art{width:38%;height:auto;min-height:163px;border:0;border-right:2px solid #2b1939;padding:10px 3px}
+ html.cartoon-ui .shop .body{padding:15px;width:62%}
+ html.cartoon-ui .shop h3{font-size:18px;min-height:0}
+ html.cartoon-ui .shop .price{font-size:28px;margin:8px 0 14px}
+ html.cartoon-ui .shop :is(.activate,.purchase){min-height:41px;font-size:12px}
+ html.cartoon-ui .shop .close{position:fixed;right:16px;top:12px;width:42px;height:42px}
+ html.cartoon-ui :is(.sheet,.confirm){padding:22px 18px;border-radius:20px;max-height:calc(100dvh - 100px)}
+ html.cartoon-ui .sheet h2{font-size:25px}
+ html.cartoon-ui .intro{padding:150px 18px 70px;gap:16px;background-image:linear-gradient(#2c183c55,#23172cbb),url('./beach-scene6.jpg')}
+ html.cartoon-ui .intro .logo{top:16px!important;width:280px!important;height:102px!important}
+ html.cartoon-ui .intro .cards{display:grid;grid-template-columns:1fr;flex:none;gap:15px;max-width:460px}
+ html.cartoon-ui .intro .card{display:grid;flex:none;height:auto;width:100%;padding:16px 14px;min-height:118px;border-radius:18px;gap:6px 12px;grid-template-columns:78px 1fr}
+ html.cartoon-ui .intro .card:last-child{display:flex;flex-direction:column;min-height:108px;text-align:center}
+ html.cartoon-ui .intro .icons{min-height:0}
+ html.cartoon-ui .intro .icons img{width:38px}
+ html.cartoon-ui .intro h2{font-size:23px}
+ html.cartoon-ui .intro h2 br{display:initial}
+ html.cartoon-ui .intro .card p{font-size:12px}
+ html.cartoon-ui .intro .card .max{font-size:42px;line-height:1.1}
+ html.cartoon-ui .intro .cta{font-size:12px;bottom:26px}
+ html.cartoon-ui .boot{padding:18px;background-image:linear-gradient(#28183e24,#28183e7a),url('./beach-scene6.jpg')}
+ html.cartoon-ui .boot .card{width:min(440px,100%);padding:18px 12px 24px;border-radius:24px;gap:18px}
+ .cartoon-boot-icons{min-height:88px}
+ .cartoon-boot-icons img{width:82px;height:82px}
+ .cartoon-boot-icons img:nth-child(2){width:102px;height:102px}
+ html.cartoon-ui .boot .preview{width:290px;max-width:100%}
+}
+@media(max-width:370px) and (min-height:501px){
+ html.cartoon-ui .cabinet{padding-left:8px;padding-right:8px}
+ html.cartoon-ui .dock.svelte-ly1w2p{padding:10px 7px;gap:10px 5px;grid-template-columns:27px minmax(53px,1fr) minmax(53px,1fr) 86px}
+ html.cartoon-ui .dock .stat strong{font-size:15px}
+ html.cartoon-ui .dock .stake{width:86px}
+ html.cartoon-ui .dock .stake-read strong{font-size:14px}
+ html.cartoon-ui .dock .provider{width:99px}
+ html.cartoon-ui .dock .spin{width:68px;height:68px}
+ html.cartoon-ui .dock .side{gap:5px}
+ html.cartoon-ui .dock .circle{width:33px}
+ html.cartoon-ui .intro h2{font-size:18px}
+ html.cartoon-ui .intro .card{grid-template-columns:68px 1fr}
+}
+@media(max-height:700px) and (max-width:720px) and (min-height:501px){
+ html.cartoon-ui .play-area{padding-top:83px;padding-bottom:14px}
+ html.cartoon-ui .play-row{max-width:calc((100dvh - 290px)*1.5)}
+ html.cartoon-ui .masthead{width:230px;height:85px;top:-91px}
+ html.cartoon-ui .intro{padding-top:116px;padding-bottom:55px}
+ html.cartoon-ui .intro .logo{width:220px!important;height:80px!important;top:9px!important}
+ html.cartoon-ui .intro .card{padding:11px 12px;min-height:0}
+ html.cartoon-ui .intro .card:last-child{min-height:0}
+ html.cartoon-ui .intro .cards{gap:10px}
+ html.cartoon-ui .intro h2{font-size:20px}
+ html.cartoon-ui .intro .card p{font-size:11px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ html.cartoon-ui .cabinet{padding:5px 14px 10px;gap:8px}
+ html.cartoon-ui .play-area{padding:65px 0 8px}
+ html.cartoon-ui .play-row{width:min(calc(100% - 38px),calc((100dvh - 160px)*1.5))}
+ html.cartoon-ui .masthead{width:176px;height:64px;top:-66px}
+ html.cartoon-ui .frame{padding:9px;border-width:3px;border-radius:16px;box-shadow:0 0 0 1px #ffe9bb,0 4px #843e64,0 7px var(--ink)}
+ html.cartoon-ui .frame::before{inset:5px;border-width:2px;border-radius:8px}
+ html.cartoon-ui .frame::after{inset:1px;border-width:1px;border-radius:11px}
+ .cartoon-bolt{width:5px;height:5px;border-width:1px}
+ .cartoon-lights i{height:2px;width:14px}
+ html.cartoon-ui .dock.svelte-ly1w2p{height:62px;min-height:62px;flex-basis:62px;padding:6px 12px;gap:12px;border-radius:17px}
+ html.cartoon-ui .dock .menu{width:30px;height:34px;padding:6px}
+ html.cartoon-ui .dock .stat{min-width:68px;min-height:38px}
+ html.cartoon-ui .dock .stat span{font-size:7px;margin-bottom:4px}
+ html.cartoon-ui .dock .stat strong{font-size:17px}
+ html.cartoon-ui .dock .provider{width:78px;flex-basis:78px;height:43px;border-width:2px;border-radius:11px}
+ html.cartoon-ui .slot-buy-label{font-size:15px}
+ html.cartoon-ui .dock .stake{min-width:107px;height:42px;border-radius:8px}
+ html.cartoon-ui .dock .stake-read{min-width:75px;padding:5px 7px}
+ html.cartoon-ui .dock .stake-read span{font-size:7px;margin-bottom:3px}
+ html.cartoon-ui .dock .stake-read strong{font-size:16px}
+ html.cartoon-ui .dock .chevrons{width:25px}
+ html.cartoon-ui .dock .chevrons button{min-height:19px;font-size:7px}
+ html.cartoon-ui .dock .spin{width:60px;height:60px;flex-basis:60px;border-width:3px}
+ html.cartoon-ui .dock .spin svg.arrows{width:41px;height:41px}
+ html.cartoon-ui .dock .circle{width:31px;height:34px;border-radius:9px}
+ html.cartoon-ui .dock .circle svg{width:20px;height:20px}
+ html.cartoon-ui .banner.show{bottom:86px;font-size:11px}
+ html.cartoon-ui .boot{padding:14px}
+ html.cartoon-ui .boot .card{padding:12px 20px 18px;gap:8px;width:min(500px,90vw)}
+ html.cartoon-ui .boot .preview{width:230px;max-height:20dvh}
+ .cartoon-boot-icons{min-height:56px}
+ .cartoon-boot-icons img{width:57px;height:57px}
+ .cartoon-boot-icons img:nth-child(2){width:70px;height:70px}
+ html.cartoon-ui .boot #bootContinueBtn{min-height:40px;font-size:13px}
+ html.cartoon-ui .boot .pct{font-size:12px}
+ .cartoon-studio{width:88px;height:21px}
+ html.cartoon-ui .intro{padding:87px 22px 45px}
+ html.cartoon-ui .intro .logo{top:6px!important;width:200px!important;height:73px!important}
+ html.cartoon-ui .intro .cards{gap:16px;flex-direction:row}
+ html.cartoon-ui .intro .card{width:31%;min-height:160px;padding:13px 12px;gap:10px;border-radius:17px}
+ html.cartoon-ui .intro .icons{min-height:36px}
+ html.cartoon-ui .intro .icons img{width:35px}
+ html.cartoon-ui .intro h2{font-size:20px}
+ html.cartoon-ui .intro .card p{font-size:10px}
+ html.cartoon-ui .intro .card .max{font-size:36px}
+ html.cartoon-ui .intro .cta{font-size:10px;bottom:10px;padding:7px 16px;border-radius:10px}
+ html.cartoon-ui .shop .art{height:80px}
+ html.cartoon-ui .shop .body{padding:12px}
+ html.cartoon-ui .shop h3{font-size:16px;min-height:32px}
+ html.cartoon-ui .shop .price{font-size:26px;margin:8px 0 12px}
+ html.cartoon-ui .shop :is(.activate,.purchase){min-height:35px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ html.cartoon-ui *,html.cartoon-ui *::before,html.cartoon-ui *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ .cartoon-ambience,.cartoon-effects{display:none}
+}

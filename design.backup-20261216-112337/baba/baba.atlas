@@ -1,0 +1,166 @@
+baba.png
+size: 1014,536
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+Foot_L
+  rotate: false
+  xy: 932, 219
+  size: 74, 141
+  orig: 91, 171
+  offset: 8, 9
+  index: -1
+Foot_R
+  rotate: true
+  xy: 738, 7
+  size: 96, 106
+  orig: 113, 149
+  offset: 8, 9
+  index: -1
+Hair
+  rotate: false
+  xy: 596, 105
+  size: 197, 197
+  orig: 223, 221
+  offset: 15, 16
+  index: -1
+Head
+  rotate: true
+  xy: 387, 2
+  size: 134, 160
+  orig: 152, 176
+  offset: 9, 6
+  index: -1
+calf_L
+  rotate: true
+  xy: 416, 304
+  size: 90, 320
+  orig: 109, 358
+  offset: 9, 20
+  index: -1
+calf_R
+  rotate: true
+  xy: 699, 438
+  size: 96, 313
+  orig: 115, 341
+  offset: 8, 14
+  index: -1
+chest
+  rotate: false
+  xy: 146, 131
+  size: 223, 180
+  orig: 244, 280
+  offset: 13, 78
+  index: -1
+forearm_L
+  rotate: false
+  xy: 795, 183
+  size: 81, 166
+  orig: 117, 217
+  offset: 27, 35
+  index: -1
+forearm_R
+  rotate: true
+  xy: 738, 351
+  size: 85, 170
+  orig: 118, 234
+  offset: 13, 44
+  index: -1
+hand_L
+  rotate: true
+  xy: 910, 362
+  size: 74, 94
+  orig: 91, 116
+  offset: 9, 8
+  index: -1
+hand_R
+  rotate: false
+  xy: 907, 23
+  size: 46, 96
+  orig: 69, 136
+  offset: 15, 10
+  index: -1
+hat_back
+  rotate: false
+  xy: 2, 313
+  size: 412, 221
+  orig: 426, 235
+  offset: 7, 7
+  index: -1
+hat_front
+  rotate: false
+  xy: 146, 18
+  size: 239, 111
+  orig: 268, 142
+  offset: 12, 16
+  index: -1
+left_eye
+  rotate: false
+  xy: 932, 162
+  size: 70, 55
+  orig: 89, 73
+  offset: 9, 9
+  index: -1
+left_eye_closed
+  rotate: false
+  xy: 795, 117
+  size: 71, 64
+  orig: 94, 84
+  offset: 14, 9
+  index: -1
+neck
+  rotate: true
+  xy: 846, 11
+  size: 104, 59
+  orig: 135, 93
+  offset: 16, 27
+  index: -1
+pelvis
+  rotate: false
+  xy: 371, 138
+  size: 223, 164
+  orig: 244, 229
+  offset: 10, 41
+  index: -1
+right_eye
+  rotate: false
+  xy: 868, 121
+  size: 59, 54
+  orig: 76, 73
+  offset: 9, 9
+  index: -1
+right_eye_closed
+  rotate: false
+  xy: 738, 315
+  size: 53, 34
+  orig: 72, 53
+  offset: 11, 8
+  index: -1
+thigh_L
+  rotate: false
+  xy: 2, 19
+  size: 142, 292
+  orig: 156, 348
+  offset: 8, 53
+  index: -1
+thigh_R
+  rotate: true
+  xy: 416, 396
+  size: 138, 281
+  orig: 243, 339
+  offset: 99, 55
+  index: -1
+upperarm_L
+  rotate: true
+  xy: 549, 39
+  size: 64, 187
+  orig: 96, 236
+  offset: 16, 40
+  index: -1
+upperarm_R
+  rotate: false
+  xy: 878, 177
+  size: 52, 172
+  orig: 398, 358
+  offset: 318, 175
+  index: -1

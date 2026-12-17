@@ -1,0 +1,34 @@
+.bonus-scene{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:24px 18px;border:0;color:#fff3d6;overflow:auto;background:radial-gradient(ellipse at 50% 44%,#a04b344a,transparent 56%),linear-gradient(#140c24d9,#21102aef),url('../sunset-scene.jpg') center/cover;font-family:Arial,Helvetica,sans-serif;isolation:isolate;animation:bonus-scene-in .3s ease-out both}
+.bonus-scene::backdrop{background:#150b20}
+.bonus-scene__rays{position:fixed;left:50%;top:46%;width:130vmax;height:130vmax;z-index:-1;pointer-events:none;background:repeating-conic-gradient(from 0deg,#ffbb7020 0deg 9deg,transparent 9deg 24deg);mask-image:radial-gradient(circle,#0009 2%,#0005 25%,transparent 57%);transform:translate(-50%,-50%);animation:bonus-rays 45s linear infinite}
+.bonus-scene__content{width:min(1100px,100%);min-height:100%;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.bonus-scene__symbol{display:block;width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 5px 0 #39122b) drop-shadow(0 0 24px #ef9f5966);animation:bonus-symbol-in .55s cubic-bezier(.15,.8,.3,1.2) both}
+.bonus-scene__feature{margin:13px 0 10px;color:#f9cb87;font:700 15px Arial,Helvetica,sans-serif;letter-spacing:3px}
+.bonus-scene__title{margin:0;color:#ffe2a0;font:400 clamp(30px,6.2vw,76px)/1 Racing,Arial,sans-serif;letter-spacing:-.02em;text-shadow:0 4px 0 #894532,0 7px 0 #3c172f,0 12px 28px #0b031f;animation:bonus-title-in .38s .1s ease-out both;text-wrap:balance}
+.bonus-scene__result-label{margin:24px 0 0;font-size:17px;font-weight:800;letter-spacing:2px;color:#fff0d8}
+.bonus-scene__result-label:empty{display:none}
+.bonus-scene__value{width:100%;margin:16px 0 0;color:#fff0b5;font-family:Arial,Helvetica,sans-serif;font-size:clamp(22px,calc(145vw / var(--digits,8)),150px);font-weight:900;line-height:1.1;letter-spacing:-.055em;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 5px 0 #b66a38,0 9px 0 #522239,0 12px 28px #09031c;animation:bonus-number-in .45s .12s both}
+.bonus-scene--award .bonus-scene__value{font-size:clamp(105px,20vw,185px);line-height:1;margin-top:15px}
+.bonus-scene__value.is-final{animation:bonus-final .3s ease-out}
+.bonus-scene__value-label{margin:12px 0 0;font-size:clamp(18px,3.2vw,31px);font-weight:900;letter-spacing:1px;color:#ffd488;text-shadow:0 3px 0 #633346}
+.bonus-scene__detail{max-width:520px;margin:19px 0 0;font-size:15px;font-weight:600;line-height:1.5;color:#e7d5e7;text-wrap:balance}
+.bonus-scene__continue{margin-top:29px;min-width:220px;min-height:56px;padding:14px 26px;cursor:pointer;border:2px solid #ffe2a4;border-radius:7px;background:linear-gradient(#ffd282,#eca258);box-shadow:0 4px 0 #833a3e,0 8px 18px #14081e66;color:#452135;font-size:16px;font-weight:900;letter-spacing:.6px}
+.bonus-scene__continue:disabled{opacity:.6}
+.bonus-scene__continue:not(:disabled):hover{background:#ffdd94;filter:none}
+.bonus-scene__continue:not(:disabled):active{transform:translateY(2px);box-shadow:0 2px 0 #833a3e}
+.bonus-scene.is-leaving{animation:bonus-scene-out .22s ease-in forwards;pointer-events:none}
+.bonus-scene--complete .bonus-scene__symbol{width:86px;height:86px}
+.bonus-scene--complete .bonus-scene__feature{font-size:12px;letter-spacing:2px}
+.bonus-scene--complete .bonus-scene__title{font-size:clamp(29px,5vw,58px)}
+.bonus-scene--zero .bonus-scene__rays{display:none}
+.bonus-scene--zero .bonus-scene__value{text-shadow:0 4px 0 #6f435b,0 9px 22px #09031c;color:#f7e8e7}
+@keyframes bonus-scene-in{from{opacity:0}to{opacity:1}}
+@keyframes bonus-scene-out{to{opacity:0}}
+@keyframes bonus-rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes bonus-symbol-in{from{transform:scale(.55) rotate(-15deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes bonus-title-in{from{transform:translateY(15px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes bonus-number-in{from{transform:scale(.75);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes bonus-final{50%{transform:scale(1.035)}}
+@media(max-width:600px){.bonus-scene{padding:24px 15px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}.bonus-scene__symbol{width:95px;height:95px}.bonus-scene__feature{font-size:11px;letter-spacing:2px;margin:13px 0}.bonus-scene__title{font-size:clamp(29px,8vw,43px)}.bonus-scene__result-label{font-size:12px;margin-top:24px}.bonus-scene__detail{font-size:12px;max-width:300px;margin-top:17px}.bonus-scene__continue{min-width:195px;min-height:51px;font-size:14px;margin-top:25px}.bonus-scene--award .bonus-scene__value{margin-top:22px;font-size:132px}.bonus-scene__value-label{font-size:20px;max-width:310px;line-height:1.2}.bonus-scene--complete .bonus-scene__symbol{width:85px;height:85px}.bonus-scene--complete .bonus-scene__title{font-size:clamp(27px,7.5vw,40px)}}
+@media(max-height:550px){.bonus-scene{padding:12px 16px}.bonus-scene__symbol,.bonus-scene--complete .bonus-scene__symbol{width:53px;height:53px}.bonus-scene__feature,.bonus-scene--complete .bonus-scene__feature{font-size:9px;margin:5px 0 7px;letter-spacing:1.6px}.bonus-scene__title,.bonus-scene--complete .bonus-scene__title{font-size:32px}.bonus-scene__result-label{font-size:10px;margin-top:12px}.bonus-scene__value{font-size:min(68px,calc(145vw / var(--digits,8)));margin-top:8px}.bonus-scene--award .bonus-scene__value{font-size:81px;margin-top:8px}.bonus-scene__value-label{font-size:16px;margin-top:6px}.bonus-scene__detail{font-size:11px;margin-top:9px;max-width:600px}.bonus-scene__continue{min-width:185px;min-height:40px;font-size:12px;margin-top:14px;padding:10px 18px}}
+@media(prefers-reduced-motion:reduce){.bonus-scene,.bonus-scene *{animation:none!important;transition:none!important}}

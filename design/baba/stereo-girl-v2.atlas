@@ -1,0 +1,26 @@
+stereo-girl-v2.png
+size: 645, 1231
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+arm-far
+  rotate: false
+  xy: 0, 0
+  size: 117, 321
+  orig: 117, 321
+  offset: 0, 0
+  index: -1
+character
+  rotate: false
+  xy: 119, 0
+  size: 356, 1231
+  orig: 356, 1231
+  offset: 0, 0
+  index: -1
+arm-near
+  rotate: false
+  xy: 477, 0
+  size: 166, 388
+  orig: 166, 388
+  offset: 0, 0
+  index: -1
