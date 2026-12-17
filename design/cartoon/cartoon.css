@@ -215,7 +215,7 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
 .beach-layer[class*="speaker-"]{z-index:0;transform-origin:50% 100%;will-change:scale}
-.speaker-west,.speaker-east{animation:speaker-bass .6122s cubic-bezier(.22,.61,.36,1) infinite}
+.speaker-west,.speaker-east{animation:speaker-bass 1.2245s cubic-bezier(.22,.61,.36,1) infinite}
 @keyframes speaker-bass{
   0%,100%{scale:1 1;filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
   14%{scale:1.032 1.026;filter:brightness(1.09) drop-shadow(0 0 16px #ff4fb477)}
