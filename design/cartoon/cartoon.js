@@ -76,21 +76,11 @@ function mountBoot(boot) {
     preview.alt = 'Sunset Stereo';
   }
   const card = boot.querySelector('.card');
-  if (!card || card.querySelector('.cartoon-boot-icons')) return;
-  const icons = document.createElement('div');
-  icons.className = 'cartoon-boot-icons';
-  icons.setAttribute('aria-hidden', 'true');
-  for (const name of ['cassette-cx8qz6DQ.png', 'vinyl-DQgjB_oS.png', 'wild-hibiscus-BETYazB9.png']) {
-    const icon = new Image();
-    icon.src = image(name);
-    icon.alt = '';
-    icons.append(icon);
-  }
-  preview?.after(icons);
+  if (!card || card.querySelector('.cartoon-loading-track')) return;
   const track = document.createElement('div');
   track.className = 'cartoon-loading-track';
   track.setAttribute('aria-hidden', 'true');
-  icons.after(track);
+  preview?.after(track);
   const studio = new Image();
   studio.className = 'cartoon-studio';
   studio.src = new URL('../../big-fathers-logo.png', import.meta.url).href;
