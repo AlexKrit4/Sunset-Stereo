@@ -431,3 +431,18 @@ html.cartoon-ui[data-page-hidden="true"] :is(.cartoon-ambience i,.spin svg.arrow
  html.cartoon-ui *,html.cartoon-ui *::before,html.cartoon-ui *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  .cartoon-ambience,.cartoon-effects{display:none}
 }
+
+/* Illustrated interface icons */
+html.cartoon-ui .dock .menu{background-image:url('./ui-menu.png');background-repeat:no-repeat;background-position:center;background-size:70%}
+html.cartoon-ui .dock .menu span{display:none}
+html.cartoon-ui .dock .chevrons button{display:flex;align-items:center;justify-content:center;padding:0;font-size:0;line-height:0;color:transparent;text-shadow:none}
+html.cartoon-ui .dock .chevrons button::before{content:"";display:block;width:18px;height:18px;background-position:center;background-repeat:no-repeat;background-size:contain}
+html.cartoon-ui .dock #betUp::before{background-image:url('./ui-up.png')}
+html.cartoon-ui .dock #betDown::before{background-image:url('./ui-down.png')}
+html.cartoon-ui .dock .spin svg.arrows{background:url('./ui-spin.png') center/contain no-repeat;filter:none}
+html.cartoon-ui .dock .spin svg.stopx{background:url('./ui-close.png') center/contain no-repeat;filter:none}
+html.cartoon-ui .dock .spin svg.arrows path,html.cartoon-ui .dock .spin svg.stopx path,html.cartoon-ui .dock #autoplayBtn svg path,html.cartoon-ui .dock #turboBtn svg path{display:none}
+html.cartoon-ui .dock #autoplayBtn svg{width:27px;height:27px;background:url('./ui-play.png') center/contain no-repeat;filter:none}
+html.cartoon-ui .dock #turboBtn svg{width:27px;height:27px;background:url('./ui-bolt.png') center/contain no-repeat;filter:none}
+html.cartoon-ui .shop .close{display:flex;align-items:center;justify-content:center;padding:0;font-size:0;line-height:0;color:transparent;text-shadow:none}
+html.cartoon-ui .shop .close::before{content:"";display:block;width:30px;height:30px;background:url('./ui-close.png') center/contain no-repeat}
