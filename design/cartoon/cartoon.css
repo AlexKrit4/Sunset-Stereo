@@ -37,7 +37,7 @@ html.cartoon-ui .frame::after{
   border-image:var(--wood-frame) / calc(var(--frame-padding) + var(--frame-border)) stretch;
   background:none;box-shadow:none;opacity:.83;
 }
-html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:linear-gradient(#30203e,#22182e);opacity:1}
+html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:transparent;opacity:1}
 html.cartoon-ui .viewport canvas{image-rendering:auto;filter:none}
 html.cartoon-ui .cabinet.feature .frame{
   box-shadow:0 8px 0 #381b29,0 15px 36px #57eec53b;
