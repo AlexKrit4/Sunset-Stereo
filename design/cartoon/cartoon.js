@@ -91,6 +91,11 @@ function mountBoot(boot) {
   track.className = 'cartoon-loading-track';
   track.setAttribute('aria-hidden', 'true');
   icons.after(track);
+  const studio = new Image();
+  studio.className = 'cartoon-studio';
+  studio.src = new URL('../../big-fathers-logo.png', import.meta.url).href;
+  studio.alt = 'Big Fathers';
+  card.append(studio);
 }
 
 function update() {
