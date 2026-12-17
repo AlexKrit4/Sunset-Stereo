@@ -104,6 +104,8 @@ function update() {
   const busy = !boot && !intro && !!spin?.disabled;
   const phase = boot ? 'loading' : intro ? 'intro' : busy ? 'spinning' : 'ready';
   if (root.dataset.playPhase !== phase) root.dataset.playPhase = phase;
+  const feature = !!app.querySelector('.cabinet.feature');
+  if (root.classList.contains('stereo-feature') !== feature) root.classList.toggle('stereo-feature', feature);
   const win = app.querySelector('.dock .win');
   const bigWin = app.querySelector('[data-bigwin="1"]');
   updateCoins(bigWin);
@@ -111,7 +113,7 @@ function update() {
   if (lit && !lastWin && !boot && !intro) {
     transientClass(frame, 'stereo-win', 900);
     transientClass(win, 'stereo-pop', 650);
-    burst(frame, !!app.querySelector('.cabinet.feature'));
+    burst(frame, feature);
     if (!bigWin) app.dispatchEvent(new CustomEvent('stereo:win', { detail: { big: false } }));
   }
   if (bigWin && bigWin !== lastBigWin) {

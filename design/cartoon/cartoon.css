@@ -213,6 +213,7 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
 .beach-layer[class*="speaker-"]{z-index:0;transform-origin:50% 100%;will-change:scale;--base:1.25}
 .speaker-west,.speaker-east{animation:speaker-bass 1.2245s cubic-bezier(.22,.61,.36,1) infinite}
+html.stereo-feature .speaker-west,html.stereo-feature .speaker-east{animation-duration:.5556s}
 @keyframes speaker-bass{
   0%,100%{scale:calc(var(--base) * 1) calc(var(--base) * 1);filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
   14%{scale:calc(var(--base) * 1.032) calc(var(--base) * 1.026);filter:brightness(1.09) drop-shadow(0 0 16px #ff4fb477)}
