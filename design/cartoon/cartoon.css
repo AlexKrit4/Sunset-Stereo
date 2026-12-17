@@ -116,7 +116,7 @@ html.cartoon-ui .shop .card{
   border:4px solid transparent;border-radius:9px;background:linear-gradient(#6b3b78,#382444);
   box-shadow:0 7px #24172f;overflow:hidden;
 }
-html.cartoon-ui :is(.dock.svelte-ly1w2p,.shop .card){border-image:var(--wood-frame) / 8px / 2px stretch}
+html.cartoon-ui :is(.dock.svelte-ly1w2p,.shop .card){border:0}
 html.cartoon-ui .shop .card.live{outline:3px solid #a6f1ce;outline-offset:4px}
 html.cartoon-ui .shop .art{height:180px;background:radial-gradient(ellipse at 50% 60%,#f9b56399,transparent 67%),linear-gradient(#74447b,#482952);border-bottom:3px solid #2b1939}
 html.cartoon-ui .shop .art.bonus{background:radial-gradient(ellipse at 50% 60%,#ffce8099,transparent 65%),linear-gradient(#945b7a,#65345b)}
