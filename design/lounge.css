@@ -9,7 +9,6 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid #fff0b2!impor
 button:disabled{cursor:not-allowed!important}
 #app .stats-layer{display:none}
 .cabinet{width:100%;max-width:1600px;padding:12px 20px;margin:auto;gap:0}
-.cabinet.feature{background:radial-gradient(ellipse at 50% 40%,#ef694c24,transparent 75%)}
 .play-area{--logo-column:0px;flex:1 1 auto;min-height:0;padding:108px 0 18px;align-items:center;justify-content:center}
 .play-row{width:min(calc(100% - 36px),calc((100dvh - 230px)*1.48),1080px);max-height:none}
 .masthead{left:50%;right:auto;top:-108px;transform:translateX(-50%);width:290px;height:116px;z-index:2;pointer-events:none}
@@ -20,7 +19,6 @@ button:disabled{cursor:not-allowed!important}
 .frame::after{content:"";position:absolute;inset:0;pointer-events:none;border-left:3px solid #efa97470;border-right:3px solid #efa97470;border-radius:5px}
 .viewport{border-radius:1px}
 .viewport canvas{filter:none}
-.cabinet.feature .frame{background:linear-gradient(180deg,#fff0b5,#ed9e58 7%,#793652 22%,#793652 80%,#f8bb6d);box-shadow:0 3px 0 #3c153b,0 0 28px #ffa54745}
 .dock.svelte-ly1w2p{position:relative;z-index:5;align-self:center;display:flex;flex-wrap:nowrap;align-items:center;width:min(1120px,100%);height:82px;min-height:82px;flex:0 0 82px;margin:0;padding:8px 18px;gap:22px;border:0;border-radius:4px;background:var(--panel);color:#fff;box-shadow:0 4px 12px #10081755;font-family:Arial,Helvetica,sans-serif}
 .dock .play.svelte-ly1w2p{display:contents}
 .dock .menu.svelte-ly1w2p{order:-1;width:28px;height:38px;flex:none;gap:5px;align-content:center;padding:5px 2px;background:none;border:0}

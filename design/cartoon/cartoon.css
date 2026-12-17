@@ -39,9 +39,6 @@ html.cartoon-ui .frame::after{
 }
 html.cartoon-ui .viewport{z-index:1;border-radius:9px;background:transparent;opacity:1}
 html.cartoon-ui .viewport canvas{image-rendering:auto;filter:none}
-html.cartoon-ui .cabinet.feature .frame{
-  box-shadow:0 8px 0 #381b29,0 15px 36px #57eec53b;
-}
 html.cartoon-ui .frame.stereo-win{animation:stereo-frame-win 850ms ease-out}
 
 /* Physical, readable controls, with enough space for currency amounts. */
