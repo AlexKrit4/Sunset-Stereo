@@ -442,7 +442,11 @@ html.cartoon-ui .dock #betDown::before{background-image:url('./ui-down.png')}
 html.cartoon-ui .dock .spin svg.arrows{background:url('./ui-spin.png') center/contain no-repeat;filter:none}
 html.cartoon-ui .dock .spin svg.stopx{background:url('./ui-close.png') center/contain no-repeat;filter:none}
 html.cartoon-ui .dock .spin svg.arrows path,html.cartoon-ui .dock .spin svg.stopx path,html.cartoon-ui .dock #autoplayBtn svg path,html.cartoon-ui .dock #turboBtn svg path{display:none}
-html.cartoon-ui .dock #autoplayBtn svg{width:27px;height:27px;background:url('./ui-play.png') center/contain no-repeat;filter:none}
+html.cartoon-ui .dock .circle{padding:0;display:flex;align-items:center;justify-content:center}
+html.cartoon-ui .dock .circle svg{display:block}
+html.cartoon-ui .dock #autoplayBtn svg{width:27px;height:27px;background:url('./ui-play.png?v=2') center/contain no-repeat;filter:none}
 html.cartoon-ui .dock #turboBtn svg{width:27px;height:27px;background:url('./ui-bolt.png') center/contain no-repeat;filter:none}
 html.cartoon-ui .shop .close{display:flex;align-items:center;justify-content:center;padding:0;font-size:0;line-height:0;color:transparent;text-shadow:none}
 html.cartoon-ui .shop .close::before{content:"";display:block;width:30px;height:30px;background:url('./ui-close.png') center/contain no-repeat}
+html.cartoon-ui .shop .card .bolts{width:36px;height:18px;margin:0 auto 8px;font-size:0;line-height:0;color:transparent;background:url('./ui-bolt.png') center/18px 18px repeat-x}
+html.cartoon-ui .shop #buyReel2Card .bolts{width:54px}
