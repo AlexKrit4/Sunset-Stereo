@@ -214,6 +214,25 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .beach-layer[class*="-joint"]{z-index:2}
 .palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
+.beach-layer[class*="speaker-"]{z-index:0;transform-origin:50% 100%;will-change:scale,rotate}
+.speaker-west{--beat:1.08s;--beat-delay:0s;--sway-cycle:5.8s;--sway-delay:0s;--sway:1.1deg;animation:speaker-bass var(--beat) cubic-bezier(.25,.6,.35,1) var(--beat-delay) infinite,speaker-sway var(--sway-cycle) ease-in-out var(--sway-delay) infinite}
+.speaker-east{--beat:1.08s;--beat-delay:-.37s;--sway-cycle:6.6s;--sway-delay:-1.9s;--sway:-1deg;animation:speaker-bass var(--beat) cubic-bezier(.25,.6,.35,1) var(--beat-delay) infinite,speaker-sway var(--sway-cycle) ease-in-out var(--sway-delay) infinite}
+html.cartoon-ui[data-play-phase="spinning"] .beach-layer[class*="speaker-"]{--beat:.54s;--sway-cycle:2.6s}
+@keyframes speaker-bass{
+  0%,100%{scale:1 1;filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
+  10%{scale:1.026 1.02;filter:brightness(1.08) drop-shadow(0 0 16px #ff4fb477)}
+  22%{scale:.994 1.004;filter:brightness(1.01) drop-shadow(0 0 5px #ff4fb433)}
+  34%{scale:1.016 1.012;filter:brightness(1.05) drop-shadow(0 0 11px #ff4fb055)}
+  50%{scale:1 1;filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
+  62%{scale:1.02 1.014;filter:brightness(1.06) drop-shadow(0 0 13px #ff4fb066)}
+  76%{scale:.997 1.003;filter:brightness(1.01) drop-shadow(0 0 4px #ff4fb422)}
+  88%{scale:1.01 1.008;filter:brightness(1.03) drop-shadow(0 0 8px #ff4fb044)}
+}
+@keyframes speaker-sway{
+  0%,100%{rotate:0deg}
+  25%{rotate:var(--sway)}
+  75%{rotate:calc(var(--sway) * -1)}
+}
 .water-glint{animation:beach-glint 6s ease-in-out infinite}
 .beach-layer[class*="bush-"]{z-index:3;animation:beach-sway var(--cycle) ease-in-out var(--start,0s) infinite}
 .bush-west-deck{--cycle:12s;--sway:2.8deg}
