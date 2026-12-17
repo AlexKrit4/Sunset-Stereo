@@ -221,11 +221,11 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .bush-west-corner{--cycle:12s;--sway:4deg;--start:-.8s}
 .bush-east-corner{--cycle:14s;--sway:-3.7deg;--start:-2.7s}
 .beach-layer[class*="cloud-"]{animation:beach-cloud var(--cycle) linear var(--start,0s) infinite}
-.cloud-west{--cycle:54s;--drift:20%;--start:-5s}
-.cloud-east{--cycle:59s;--drift:16%;--start:-40s}
-.cloud-mid-west{--cycle:74s;--drift:23%;--start:-16s}
-.cloud-mid-east{--cycle:80s;--drift:21%;--start:-4s}
-.cloud-high{--cycle:96s;--drift:12%;--start:-61s}
+.cloud-west{--cycle:46s;--drift:20%;--start:-5s}
+.cloud-east{--cycle:50s;--drift:16%;--start:-40s}
+.cloud-mid-west{--cycle:64s;--drift:23%;--start:-16s}
+.cloud-mid-east{--cycle:68s;--drift:21%;--start:-4s}
+.cloud-high{--cycle:82s;--drift:12%;--start:-61s}
 @keyframes beach-cloud{
   0%,100%{transform:translateX(0);opacity:1}
   34%,66%{opacity:1}
