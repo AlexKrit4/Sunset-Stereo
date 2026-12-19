@@ -211,14 +211,10 @@ html.cartoon-ui .bonus-scene__continue{border:3px solid #281936;border-radius:16
 .beach-layer[class*="-joint"]{z-index:2}
 .palm-west{animation:beach-sway 12s ease-in-out infinite;--sway:4.6deg}
 .palm-east{animation:beach-sway 14s ease-in-out -2s infinite;--sway:-4.3deg}
-.beach-layer[class*="speaker-"]{z-index:0;transform-origin:50% 100%;will-change:scale;--base:1.25}
-.speaker-west,.speaker-east{animation:speaker-bass 1.2245s cubic-bezier(.22,.61,.36,1) infinite}
-html.stereo-feature .speaker-west,html.stereo-feature .speaker-east{animation-duration:.5556s}
-@keyframes speaker-bass{
-  0%,100%{scale:calc(var(--base) * 1) calc(var(--base) * 1);filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
-  14%{scale:calc(var(--base) * 1.032) calc(var(--base) * 1.026);filter:brightness(1.09) drop-shadow(0 0 16px #ff4fb477)}
-  38%{scale:calc(var(--base) * .997) calc(var(--base) * 1.003);filter:brightness(1.015) drop-shadow(0 0 4px #ff4fb422)}
-  58%{scale:calc(var(--base) * 1) calc(var(--base) * 1);filter:brightness(1) drop-shadow(0 0 0 #ff4fb400)}
+.beach-layer[class*="speaker-"]{
+  z-index:0;transform-origin:50% 100%;will-change:scale,filter;--base:1.25;--pulse:0;
+  scale:calc(var(--base) * (1 + var(--pulse) * .032)) calc(var(--base) * (1 + var(--pulse) * .026));
+  filter:brightness(calc(1 + var(--pulse) * .09)) drop-shadow(0 0 calc(var(--pulse) * 16px) rgb(255 79 180 / calc(var(--pulse) * .47)));
 }
 .water-glint{animation:beach-glint 6s ease-in-out infinite}
 .beach-layer[class*="bush-"]{z-index:3;animation:beach-sway var(--cycle) ease-in-out var(--start,0s) infinite}
