@@ -88,11 +88,39 @@ function mountBoot(boot) {
   card.append(studio);
 }
 
+function mountMusicSlider() {
+  const tray = app.querySelector('.dock .tray');
+  if (!tray) return;
+  let row = tray.querySelector('.music-volume');
+  if (!row) {
+    row = document.createElement('label');
+    row.className = 'music-volume';
+    row.innerHTML = '<span class="music-volume-label">Music volume</span><span class="music-volume-value">34%</span><input type="range" min="0" max="100" step="1" value="34" aria-label="Music volume">';
+    tray.append(row);
+    const input = row.querySelector('input');
+    const value = row.querySelector('.music-volume-value');
+    input.addEventListener('input', () => {
+      const pct = Math.min(100, Math.max(0, Number(input.value) || 0));
+      value.textContent = `${pct}%`;
+      window.__sunsetMusic?.setVolume(pct / 100);
+    });
+  }
+  const input = row.querySelector('input');
+  const value = row.querySelector('.music-volume-value');
+  const music = window.__sunsetMusic;
+  if (!music || !input || !value) return;
+  const pct = Math.round(music.getVolume() * 100);
+  if (document.activeElement !== input && Number(input.value) !== pct) input.value = String(pct);
+  const text = `${pct}%`;
+  if (value.textContent !== text) value.textContent = text;
+}
+
 function update() {
   raf = 0;
   const boot = app.querySelector('.boot');
   const intro = app.querySelector('.intro');
   mountBoot(boot);
+  mountMusicSlider();
   const pct = boot?.querySelector('.pct');
   const track = boot?.querySelector('.cartoon-loading-track');
   if (pct && track) {
