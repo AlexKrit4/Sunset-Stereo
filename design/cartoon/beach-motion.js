@@ -10,8 +10,8 @@ let requested = false;
 // Tempo and phase are measured from the supplied audio loops.
 // Base pulses once every two 98 BPM beats, bonus once per 108.135 BPM beat.
 const beatTracks = {
-  base: { rate: 98 / 60 / 2, offset: 0.014 },
-  bonus: { rate: 108.1352 / 60, offset: 0.0947 },
+  base: { rate: 98 / 60 / 2, offset: 0.013 },
+  bonus: { rate: 108.1352 / 60, offset: 0.0937 },
 };
 let speakers = [];
 let beatRaf = 0;
