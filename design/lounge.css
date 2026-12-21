@@ -160,7 +160,11 @@ html,body{touch-action:none}
 .super-ante-title{font-size:11px;font-weight:900;letter-spacing:.6px;line-height:1}
 .super-ante-meta{font-size:8px;font-weight:800;letter-spacing:.4px;opacity:.9;line-height:1}
 .shop .stereo-extra-grid{margin-top:16px}
-.shop .stereo-extra-grid .card{width:calc((100% - 36px)/3)}
+.shop .stereo-extra-grid .card{width:calc((100% - 48px)/4)}
+.stereo-art-ante{gap:10px}
+.stereo-art-ante img{width:52px;height:52px}
+.super-ante-x{display:grid;place-items:center;min-width:42px;height:42px;padding:0 6px;border:2px solid #ffe0a0;border-radius:10px;color:#402336;background:#f6c470;font:900 16px/1 Arial,Helvetica,sans-serif;box-shadow:0 3px 0 #130b1e80}
+.stereo-confirm-scrim{z-index:130}
 .stereo-card-tag{margin:0 0 8px;color:#ffcb71;font:900 12px/1.25 Arial,Helvetica,sans-serif;letter-spacing:.4px;text-transform:uppercase}
 .stereo-art-many{display:flex;align-items:center;justify-content:center;align-content:center;flex-wrap:wrap;gap:4px;padding:8px}
 .stereo-art-many img{width:28px;height:28px;object-fit:contain}
@@ -168,5 +172,4 @@ html,body{touch-action:none}
 .stereo-card-copy{margin:0 0 8px;color:#f2d9c0;font-size:11px;line-height:1.35}
 .mystery-odds{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:10px}
 .mystery-mark{display:grid;place-items:center;width:42px;height:42px;border:2px solid #ffe0a0;border-radius:50%;color:#ffe0a0;font:900 28px Arial,Helvetica,sans-serif;background:#2a1835}
-@media(max-width:720px) and (min-height:501px){.super-ante-toggle{right:10px;bottom:calc(100% + 5px);padding:5px 9px 4px}.super-ante-title{font-size:9px}.super-ante-meta{font-size:7px}.shop .stereo-extra-grid{margin-top:13px}.shop .stereo-extra-grid .card{width:100%}.stereo-art-many img{width:24px;height:24px}.stereo-art-many img.wild{width:21px;height:21px}}
-@media(max-height:500px) and (orientation:landscape){.super-ante-toggle{right:12px;bottom:calc(100% + 3px);padding:4px 8px}.super-ante-title{font-size:8px}.super-ante-meta{font-size:6px}}
+@media(max-width:720px) and (min-height:501px){.shop .stereo-extra-grid{margin-top:13px}.shop .stereo-extra-grid .card{width:100%}.stereo-art-many img{width:24px;height:24px}.stereo-art-many img.wild{width:21px;height:21px}.stereo-art-ante img{width:44px;height:44px}}
