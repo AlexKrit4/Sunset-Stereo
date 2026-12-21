@@ -153,7 +153,7 @@ html,body{touch-action:none}
 }
 
 /* New bet modes */
-.super-ante-toggle{position:absolute;left:18px;bottom:calc(100% + 8px);z-index:80;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px 6px;border:2px solid #ffdf93;border-radius:7px;background:#2b1b33;color:#ffe7b0;box-shadow:0 3px 0 #130a1e,inset 0 1px 0 #fff4c8;font-family:Arial,Helvetica,sans-serif;text-transform:uppercase;cursor:pointer}
+.super-ante-toggle{position:absolute;right:18px;bottom:calc(100% + 8px);z-index:80;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 12px 6px;border:2px solid #ffdf93;border-radius:7px;background:#2b1b33;color:#ffe7b0;box-shadow:0 3px 0 #130a1e,inset 0 1px 0 #fff4c8;font-family:Arial,Helvetica,sans-serif;text-transform:uppercase;cursor:pointer}
 .super-ante-toggle:hover{background:#3a2443}
 .super-ante-toggle.on{background:#f6c470;color:#402336;border-color:#fff1c2;box-shadow:0 3px 0 #733742,inset 0 1px 0 #fff7d4}
 .super-ante-toggle:disabled{opacity:.55;cursor:default}
@@ -168,5 +168,5 @@ html,body{touch-action:none}
 .stereo-card-copy{margin:0 0 8px;color:#f2d9c0;font-size:11px;line-height:1.35}
 .mystery-odds{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:10px}
 .mystery-mark{display:grid;place-items:center;width:42px;height:42px;border:2px solid #ffe0a0;border-radius:50%;color:#ffe0a0;font:900 28px Arial,Helvetica,sans-serif;background:#2a1835}
-@media(max-width:720px) and (min-height:501px){.super-ante-toggle{left:10px;bottom:calc(100% + 5px);padding:5px 9px 4px}.super-ante-title{font-size:9px}.super-ante-meta{font-size:7px}.shop .stereo-extra-grid{margin-top:13px}.shop .stereo-extra-grid .card{width:100%}.stereo-art-many img{width:24px;height:24px}.stereo-art-many img.wild{width:21px;height:21px}}
-@media(max-height:500px) and (orientation:landscape){.super-ante-toggle{left:12px;bottom:calc(100% + 3px);padding:4px 8px}.super-ante-title{font-size:8px}.super-ante-meta{font-size:6px}}
+@media(max-width:720px) and (min-height:501px){.super-ante-toggle{right:10px;bottom:calc(100% + 5px);padding:5px 9px 4px}.super-ante-title{font-size:9px}.super-ante-meta{font-size:7px}.shop .stereo-extra-grid{margin-top:13px}.shop .stereo-extra-grid .card{width:100%}.stereo-art-many img{width:24px;height:24px}.stereo-art-many img.wild{width:21px;height:21px}}
+@media(max-height:500px) and (orientation:landscape){.super-ante-toggle{right:12px;bottom:calc(100% + 3px);padding:4px 8px}.super-ante-title{font-size:8px}.super-ante-meta{font-size:6px}}
