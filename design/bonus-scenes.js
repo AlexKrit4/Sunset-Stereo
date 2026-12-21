@@ -1,5 +1,5 @@
 const audioUrls = {
-  award: new URL('./bonus-award.wav', import.meta.url).href,
+  award: new URL('../assets/bonus-trigger-1797862947356.mp3', import.meta.url).href,
   complete: new URL('./bonus-complete.wav', import.meta.url).href,
 };
 const artUrls = {
