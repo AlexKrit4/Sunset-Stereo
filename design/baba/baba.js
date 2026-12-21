@@ -16,6 +16,7 @@ let failed = false;
 let watchedFrame = null;
 let idleBounds = null;
 let lastWinVoiceAt = 0;
+let bigWinIntroUntil = 0;
 const winVoiceUrl = new URL('../../assets/cute-girl-win-1797869443175.mp3', import.meta.url).href;
 const winVoices = [];
 let winVoiceIndex = 0;
@@ -161,12 +162,27 @@ function playWinVoice() {
   audio.play().catch(() => {});
 }
 
-app.addEventListener('stereo:win', ({ detail }) => {
+function showGirlReaction(big) {
   if (!loaded || !host?.classList.contains('show') || reducedMotion() || document.hidden) return;
   const state = player.animationState;
-  state.setAnimation(0, detail.big ? 'win-cheer' : 'win-nod', false);
+  state.setAnimation(0, big ? 'win-cheer' : 'win-nod', false);
   state.addAnimation(0, IDLE, true, 0);
   playWinVoice();
+}
+
+app.addEventListener('stereo:bigwin-intro', () => {
+  bigWinIntroUntil = performance.now() + 6000;
+  showGirlReaction(false);
+});
+
+app.addEventListener('stereo:win', ({ detail }) => {
+  if (detail.big) {
+    bigWinIntroUntil = 0;
+    showGirlReaction(true);
+    return;
+  }
+  if (performance.now() < bigWinIntroUntil) return;
+  showGirlReaction(false);
 });
 
 let scheduled = false;
