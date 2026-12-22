@@ -88,32 +88,43 @@ function mountBoot(boot) {
   card.append(studio);
 }
 
-function mountMusicSlider() {
+const VOLUME_ROWS = [
+  { key: 'music', label: 'Music', aria: 'Music volume', fallback: 34 },
+  { key: 'sound', label: 'Sounds', aria: 'Sound volume', fallback: 100 },
+];
+
+function mountVolumeSliders() {
   const tray = app.querySelector('.dock .tray');
   if (!tray) return;
-  let row = tray.querySelector('.music-volume');
-  if (!row) {
-    row = document.createElement('label');
-    row.className = 'music-volume';
-    row.innerHTML = '<span class="music-volume-label">Volume</span><span class="music-volume-value">34%</span><input type="range" min="0" max="100" step="1" value="34" aria-label="Volume">';
-    tray.append(row);
+  const levels = window.__sunsetAudioLevels;
+  for (const rowDef of VOLUME_ROWS) {
+    let row = tray.querySelector('.music-volume[data-channel="' + rowDef.key + '"]');
+    if (!row) {
+      row = document.createElement('label');
+      row.className = 'music-volume';
+      row.dataset.channel = rowDef.key;
+      row.innerHTML = '<span class="music-volume-label">' + rowDef.label + '</span><span class="music-volume-value">' + rowDef.fallback + '%</span><input type="range" min="0" max="100" step="1" value="' + rowDef.fallback + '" aria-label="' + rowDef.aria + '">';
+      tray.append(row);
+      const input = row.querySelector('input');
+      const value = row.querySelector('.music-volume-value');
+      input.addEventListener('input', () => {
+        const pct = Math.min(100, Math.max(0, Number(input.value) || 0));
+        value.textContent = pct + '%';
+        const api = window.__sunsetAudioLevels;
+        if (!api) return;
+        if (rowDef.key === 'music') api.setMusicVolume(pct / 100);
+        else api.setSoundVolume(pct / 100);
+      });
+    }
     const input = row.querySelector('input');
     const value = row.querySelector('.music-volume-value');
-    input.addEventListener('input', () => {
-      const pct = Math.min(100, Math.max(0, Number(input.value) || 0));
-      value.textContent = `${pct}%`;
-      const volume = window.__sunsetMasterVolume ?? window.__sunsetMusic;
-      volume?.setVolume(pct / 100);
-    });
+    if (!levels || !input || !value) continue;
+    const level = rowDef.key === 'music' ? levels.getMusicVolume() : levels.getSoundVolume();
+    const pct = Math.round(level * 100);
+    if (document.activeElement !== input && Number(input.value) !== pct) input.value = String(pct);
+    const text = pct + '%';
+    if (value.textContent !== text) value.textContent = text;
   }
-  const input = row.querySelector('input');
-  const value = row.querySelector('.music-volume-value');
-  const volume = window.__sunsetMasterVolume ?? window.__sunsetMusic;
-  if (!volume || !input || !value) return;
-  const pct = Math.round(volume.getVolume() * 100);
-  if (document.activeElement !== input && Number(input.value) !== pct) input.value = String(pct);
-  const text = `${pct}%`;
-  if (value.textContent !== text) value.textContent = text;
 }
 
 function update() {
@@ -121,7 +132,7 @@ function update() {
   const boot = app.querySelector('.boot');
   const intro = app.querySelector('.intro');
   mountBoot(boot);
-  mountMusicSlider();
+  mountVolumeSliders();
   const pct = boot?.querySelector('.pct');
   const track = boot?.querySelector('.cartoon-loading-track');
   if (pct && track) {
