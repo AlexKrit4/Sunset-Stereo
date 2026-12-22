@@ -105,9 +105,9 @@ function buildRulesMarkup() {
         <p class="stereo-rules-note">Wins pay left to right on 6×4 ways. Three or more matching symbols from the leftmost reel are required. Payouts are multiplied by the selected stake.</p>
       </section>
       <section class="stereo-rules-page" data-stereo-page="bonus" hidden>
-        <div class="stereo-feature">
-          <div class="stereo-feature-art"><img class="stereo-scatter-hero" alt="" src="${SYMBOL_ART.scatter}"/></div>
-          <div class="stereo-feature-copy">
+        <div class="stereo-info-feature">
+          <div class="stereo-info-feature-art"><img class="stereo-scatter-hero" alt="" src="${SYMBOL_ART.scatter}"/></div>
+          <div class="stereo-info-feature-copy">
             <h3>Bonus spins</h3>
             <p>Three or more Scatter symbols trigger 10 extra plays. During extra plays, winning symbols are held and the remaining cells respin until no new winning symbols are built.</p>
             <ul>
@@ -119,12 +119,12 @@ function buildRulesMarkup() {
             <p>Wilds substitute for winning symbols and stay locked while that extra play holds and respins.</p>
           </div>
         </div>
-        <div class="stereo-feature">
-          <div class="stereo-feature-art">
+        <div class="stereo-info-feature">
+          <div class="stereo-info-feature-art">
             <img class="stereo-wild-hero" alt="" src="${SYMBOL_ART.wild}"/>
             <img class="stereo-scatter-small" alt="" src="${SYMBOL_ART.scatter}"/>
           </div>
-          <div class="stereo-feature-copy">
+          <div class="stereo-info-feature-copy">
             <h3>Feature shop</h3>
             <p>The Bonus button opens the feature shop. All paid bonuses start 10 extra plays and keep the same hold-and-respin mechanic.</p>
             <ul>
@@ -141,9 +141,9 @@ function buildRulesMarkup() {
         </div>
       </section>
       <section class="stereo-rules-page" data-stereo-page="rules" hidden>
-        <div class="stereo-feature">
-          <div class="stereo-feature-art"><img class="stereo-scatter-hero" alt="" src="${SYMBOL_ART.scatter}"/></div>
-          <div class="stereo-feature-copy">
+        <div class="stereo-info-feature">
+          <div class="stereo-info-feature-art"><img class="stereo-scatter-hero" alt="" src="${SYMBOL_ART.scatter}"/></div>
+          <div class="stereo-info-feature-copy">
             <h3>Ways wins</h3>
             <p>Sunset Stereo is a 6×4 left-to-right ways game. Three or more matching symbols from the leftmost reel pay. Wild substitutes for winning symbols. Scatter symbols pay no direct prize.</p>
             <h3>Hold &amp; respin</h3>
